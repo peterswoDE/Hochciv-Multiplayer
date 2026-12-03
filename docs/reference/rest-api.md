@@ -12,7 +12,7 @@ All endpoints take and return JSON (request body limit 20 KB). Logins are cookie
 |---|---|---|---|
 | POST | `/register` | public | Create an account (username, password, e-mail); sends an activation code. Refused while registration is off. A taken username is refused; a taken e-mail address gets the same answer as a new one (its owner gets a note instead of a code). |
 | POST | `/activate` | public | Activate with the e-mailed code |
-| POST | `/login` | public | Username + password. With 2FA, answers which second factors are needed. |
+| POST | `/login` | public | Username + password. With 2FA, answers which second factors are needed. The right password for an account not activated yet: `403` with `activate: <username>` and the activation code e-mailed again (the valid one, or a new one once it expired; 3 an hour) – the page opens the activation form. |
 | POST | `/bot` | public | Bot account login: `{ token }` or `Authorization: Bearer <token>` → session ([Bot accounts](bot-accounts.md)). A bot suspended for running into the [limits per account](security.md#limits) gets `403` with `{ code: 'suspended', error, retryAfter }` and a `Retry-After` header |
 | POST | `/bot/arena` | bot | The bot's own program takes it into the [correspondence arena](rundenspiele.md#arena) or out: `{ arenaLadderOptIn: true/false }` → the same. For a bot, `/me` has `arenaLadderOptIn` |
 | POST | `/login/email-otp/request` | public | Send the e-mail code (second factor) |

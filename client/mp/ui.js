@@ -486,6 +486,10 @@ window.addEventListener('DOMContentLoaded', () => {
             ASYNC.open(id);
         } else if (OLD_VERSIONS.includes(APP_VERSION_HERE)) {
             location.replace('/');           // /v98/ only opens Rundenspiele and replays of that version
+        } else if (!MP.user && !oauth && MPUtil.authPending.load()) {
+            // the tab was reloaded while the player fetched a code from their mail (phones do
+            // that): the login dialog again, on that step (client/app.js)
+            MP.showAuthModal();
         }
     });
 
