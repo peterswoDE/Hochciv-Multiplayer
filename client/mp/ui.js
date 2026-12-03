@@ -474,6 +474,7 @@ window.addEventListener('DOMContentLoaded', () => {
         const id = params.get('async');
         const replay = params.get('replay');
         const join = params.get('join');
+        const scenario = params.get('scenario');
         if (join && OLD_VERSIONS.includes(APP_VERSION_HERE)) {
             location.replace('/' + location.search);   // invites always open the current version
         } else if (join) {
@@ -485,6 +486,9 @@ window.addEventListener('DOMContentLoaded', () => {
         } else if (id) {
             history.replaceState(null, '', location.pathname);
             ASYNC.open(id);
+        } else if (scenario && typeof SCENARIO !== 'undefined' && !OLD_VERSIONS.includes(APP_VERSION_HERE)) {
+            history.replaceState(null, '', location.pathname);
+            SCENARIO.open(scenario);              // a shared challenge (client/scenario.js)
         } else if (OLD_VERSIONS.includes(APP_VERSION_HERE)) {
             location.replace('/');           // /v98/ only opens Rundenspiele and replays of that version
         } else if (!MP.IN_ACTIVITY && MP.resumeGame) {

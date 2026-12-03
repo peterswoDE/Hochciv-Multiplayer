@@ -34,6 +34,7 @@
 const appConfig = require('../config');
 const { isTileMap, rankedError } = require('../game-core/ranked');
 const { autoPlaceSeat } = require('../game-core/placement');
+const ScenarioGoal = require('../game-core/scenario');
 const engine = require('../engine-adapter');
 const { renameInState } = require('../utils/rename');
 const Summary = require('../utils/summary');
@@ -461,7 +462,7 @@ function dropFreeSeats(g) {
 function leave(g, userId) {
     const seat = seatOf(g, userId);
     if (!seat) return fail('not_in_game');
-    if (g.config.challenge) return fail('challenge_resign_only');
+    if (g.config.challenge || g.config.scenario) return fail('challenge_resign_only');
     if (g.config.arena) return fail('arena_resign_only');
     if (userId === g.hostUserId) return fail('host_cannot_leave');
     const free = g.status === 'setup' || (g.status === 'playing' && !seat.started);
@@ -485,7 +486,7 @@ function leave(g, userId) {
 /** Host cancels: allowed until another human has played a turn / before the pre-phase. */
 function cancel(g, userId) {
     if (userId !== g.hostUserId) return fail('host_only_cancel');
-    if (g.config.challenge) return fail('challenge_resign_only');
+    if (g.config.challenge || g.config.scenario) return fail('challenge_resign_only');
     if (g.config.arena) return fail('arena_resign_only');
     const others = g.seats.filter(s => s.userId && s.userId !== userId);
     const ok = g.status === 'setup' || (g.status === 'playing' && others.every(s => !s.started));
@@ -700,6 +701,15 @@ function finishDraft(g) {
 function finishAndAdvance(g) {
     const S = g.state;
     if (ENG(g).finishTurn(S)) return;
+    // a player-made challenge (#144): its goal is checked after every turn, before the next begins
+    if (g.config.scenario) {
+        ENG(g).advanceWithoutBegin(S);
+        if (!S.over) S.over = ScenarioGoal.checkGoal(ENG(g).getEngine(), S, g.config.scenario);
+        if (S.over) return;
+        ENG(g).getEngine().beginTurn(S);
+        markStarted(g);
+        return;
+    }
     const next = ENG(g).peekNext(S);
     const seat = g.seats[S.players[next].slot];
     if (seat && isFree(seat)) {
@@ -1027,8 +1037,9 @@ function summary(g, userId) {
 }
 
 function publicConfig(g) {
-    const { map, setup, seed, order, customMap, hostBotOwnerId, ...rest } = g.config;
-    void map; void setup; void seed; void order; void hostBotOwnerId;
+    // fixedDice: the weekly challenge's dice – with them a client could compute its techs and events ahead
+    const { map, setup, seed, order, customMap, hostBotOwnerId, fixedDice, ...rest } = g.config;
+    void map; void setup; void seed; void order; void hostBotOwnerId; void fixedDice;
     // the bot filter's lists stay with the server: only whether there is one
     rest.playerBotFilter = !!rest.playerBotFilter;
     // lists only need the name of a custom map; the rows are in the game state

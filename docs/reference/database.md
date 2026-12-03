@@ -23,6 +23,8 @@ Live lobbies and games are **not** in the database – they live in memory (`ses
 | `seasons` | `Season` | Ranked seasons, one per quarter (`2026-Q4`); `closedAt` once the next one began |
 | `season_results` | `SeasonResult` | Final standing per account and closed season: MMR, rank (humans and bots apart), tier, games, wins |
 | `challenge_results` | `ChallengeResult` | Weekly challenge: one row per attempt (any number per account and week; `weekId` like `2026-W45`), its Rundenspiel (`asyncId`) and, once finished, victory, rounds, points, `finishedAt` (before the week's end: on the leaderboard) |
+| `scenarios` | `Scenario` | Challenges made by players (#144, `utils/scenario.js`): owner, name, description, the cleaned game state of a replay turn and its engine `version`, the challenger's empire (`seat`, a state index), `goal` (`{ type: win \| winBy \| survive \| points, rounds, points }`), `kiLevel`, the secret fixed dice (`seed`), the source match and turn, `code` / `publishedAt` once published, `plays` (attempts by others) |
+| `scenario_results` | `ScenarioResult` | One row per attempt at a challenge (deleted with it): its Rundenspiel (`asyncId`) and, once finished, `won`, `rounds` (since the start round), `points`, the match (`gameId`), `finishedAt` |
 | `friendships` | `Friendship` | Friends list: `userId` asked `friendId`, `status` `pending` or `accepted` (one row per pair; declining or removing deletes it) |
 | `passkeys` | `Passkey` | Passkeys (WebAuthn) |
 | `TotpTokens` | `TotpToken` | Authenticator apps (several per account; table name from Sequelize's default) |

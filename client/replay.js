@@ -9,6 +9,8 @@
  * as the timeline counts); *🔗 Dieser Zug* in the timeline shares it (share sheet on phones,
  * clipboard elsewhere).
  *
+ * *🎯 Als Challenge* saves the shown turn as a challenge (#144, client/scenario.js).
+ *
  * The local single-player save stays untouched: mp.js stops the game's saveGame while MP.active
  * and makes the end screen's "Zurück zum Menü" only leave.
  */
@@ -133,7 +135,7 @@ const REPLAY = {
               <input type="range" id="mpr-slider" min="0" value="0" aria-label="${TX('Zug')}">
             </div>
             <div class="mpr-row mpr-info"><span id="mpr-label"></span>
-              <span class="mpr-links"><a href="#" data-act="turn-link" title="${TX('Link zu diesem Zug')}">🔗 ${TX('Dieser Zug')}</a> · <a href="#" data-act="copy">${TX('Link kopieren')}</a> · <a href="${location.pathname}">${TX('Beenden')}</a></span></div>`;
+              <span class="mpr-links"><a href="#" data-act="scenario" id="mpr-scenario" hidden>🎯 ${TX('Als Challenge')}</a><span id="mpr-scenario-sep" hidden> · </span><a href="#" data-act="turn-link" title="${TX('Link zu diesem Zug')}">🔗 ${TX('Dieser Zug')}</a> · <a href="#" data-act="copy">${TX('Link kopieren')}</a> · <a href="${location.pathname}">${TX('Beenden')}</a></span></div>`;
         document.body.appendChild(bar);
         document.documentElement.classList.add('mp-replay');
         bar.addEventListener('click', e => {
@@ -141,6 +143,7 @@ const REPLAY = {
             if (!b) return;
             const act = b.dataset.act, n = this.doc.frames.length;
             if (act === 'copy') { e.preventDefault(); return this.copyLink(); }
+            if (act === 'scenario') { e.preventDefault(); return SCENARIO.saveFromReplay(); }   // client/scenario.js
             if (act === 'turn-link') { e.preventDefault(); this.pause(); return this.shareTurn(); }
             if (act === 'play') return this.play();
             this.pause();
@@ -184,6 +187,10 @@ const REPLAY = {
         $('mpr-label').textContent = (f.over ? TX('Runde %s · Spielende', f.round) : TX('Runde %s · %s am Zug', f.round, who))
             + ' · ' + TX('Zug %s von %s', this.at + 1, frames.length);
         $('mpr-slider').value = String(this.at);
+        // a turn that is not the end: save it as a challenge (client/scenario.js, logged in)
+        const canSave = typeof SCENARIO !== 'undefined' && SCENARIO.canSave();
+        $('mpr-scenario').hidden = !canSave;
+        $('mpr-scenario-sep').hidden = !canSave;
         const play = document.querySelector('#mp-replay-bar .mpr-play');
         play.textContent = this.timer ? '⏸' : '▶';
         play.title = this.timer ? TX('Anhalten') : TX('Abspielen');
