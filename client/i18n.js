@@ -1638,6 +1638,7 @@
         account_locked_out:          'Too many wrong passwords for this account. Try again in 15 minutes.',
         wrong_login:                 'Wrong username or password',
         account_not_activated:       'Account not activated yet',
+        activation_code_sent:        'Your account is not activated yet. We have sent you the code again by e-mail.',
         token_missing:               'Token missing.',
         invalid_bot_token:           'Invalid bot token.',
         bot_accounts_only:           'Only for bot accounts.',

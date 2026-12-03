@@ -9,6 +9,8 @@ if ('serviceWorker' in navigator) {
     });
 }
 
+const AUTH_PENDING = MPUtil.authPending;      // client/util.js
+
 document.addEventListener('DOMContentLoaded', () => {
     // The page in the player's language (client/i18n.js): its fixed texts here, messages in showError
     HC_I18N.apply(document);
@@ -63,8 +65,39 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     tabBtns.forEach(btn => {
-        btn.addEventListener('click', () => switchAuthTab(btn.dataset.target));
+        btn.addEventListener('click', () => { AUTH_PENDING.clear(); switchAuthTab(btn.dataset.target); });
     });
+
+    // --- A step waiting for an e-mailed code survives a reload ---
+    // Phones (and Chrome's memory saver) often reload a tab the player left for the mail app –
+    // in the game with its login dialog. The step is kept in sessionStorage (this tab only, shared
+    // with the game page, which reopens the dialog: client/mp/ui.js) while its code is valid.
+    function showAuthForm(form) {
+        authForms.forEach(f => f.classList.remove('active'));
+        form.classList.add('active');
+    }
+    function showActivate(username) {
+        document.getElementById('act-username').value = username;
+        showAuthForm(formActivate);
+    }
+    function showResetConfirm(email) {
+        document.getElementById('reset-conf-email').value = email;
+        showAuthForm(formResetConfirm);
+    }
+    function showEmailOtpInput() {
+        if (btnRequestEmailOtp) btnRequestEmailOtp.style.display = 'none';
+        document.getElementById('mfa-email-input-container').style.display = 'block';
+    }
+    /** Back on the step the reload interrupted; false when there is none. */
+    function resumePending() {
+        const p = AUTH_PENDING.load();
+        if (!p) return false;
+        showView(viewAuth);
+        if (p.step === 'activate') showActivate(p.value);
+        else if (p.step === 'reset') showResetConfirm(p.value);
+        else if (p.step === 'mfa') resumeMfa().then(shown => { if (shown && p.value === 'email') showEmailOtpInput(); });
+        return true;
+    }
 
     // Landing Buttons
     if (document.getElementById('btn-guest')) {
@@ -87,6 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await res.json();
                 if (data.username) {
                     currentUser = data;
+                    AUTH_PENDING.clear();
                     if (window.self !== window.top) {
                         window.parent.location.reload();
                         return;
@@ -108,6 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             showView(viewLanding ? viewLanding : viewAuth);
         }
+        resumePending();
 
         // Load OAuth provider status and show/hide buttons
         try {
@@ -155,11 +190,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (res.ok && !data.error) {
                 if (data.mfaRequired) {
+                    AUTH_PENDING.save('mfa', 'start');
                     showMfa(data.methods);
                 } else {
                     sessionStorage.removeItem('hochciv_guest');
                     await fetchMe();
                 }
+            } else if (data.activate) {
+                // the right password for an account not activated yet: its activation form
+                AUTH_PENDING.save('activate', data.activate);
+                showActivate(data.activate);
+                if (data.code !== 'activation_code_sent') showError('act-error', data.error);
             } else {
                 showError('login-error', data.error || 'Login fehlgeschlagen.');
             }
@@ -183,9 +224,11 @@ document.addEventListener('DOMContentLoaded', () => {
     async function resumeMfa() {
         try {
             const res = await fetch('/api/auth/mfa-pending', { cache: 'no-store' });
-            if (res.ok) return showMfa((await res.json()).methods);
+            if (res.ok) { showMfa((await res.json()).methods); return true; }
         } catch (_) { }
+        AUTH_PENDING.clear();
         showError('login-error', 'Die Anmeldung ist abgelaufen. Bitte starte sie erneut.');
+        return false;
     }
 
     document.getElementById('form-mfa').addEventListener('submit', async (e) => {
@@ -255,8 +298,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const res = await fetch('/api/auth/login/email-otp/request', { method: 'POST' });
             const data = await res.json();
             if (res.ok && data.ok) {
-                btnRequestEmailOtp.style.display = 'none';
-                document.getElementById('mfa-email-input-container').style.display = 'block';
+                AUTH_PENDING.save('mfa', 'email');
+                showEmailOtpInput();
             } else {
                 showError('mfa-error', data.error || 'Fehler beim Senden.');
                 btnRequestEmailOtp.disabled = false;
@@ -347,10 +390,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
 
             if (res.ok && !data.error) {
-                // Show activate form
-                document.getElementById('act-username').value = username;
-                authForms.forEach(f => f.classList.remove('active'));
-                formActivate.classList.add('active');
+                AUTH_PENDING.save('activate', username);
+                showActivate(username);
             } else {
                 showError('reg-error', data.error || 'Registrierung fehlgeschlagen.');
             }
@@ -410,10 +451,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('btn-back-to-login').addEventListener('click', () => {
+        AUTH_PENDING.clear();
         switchAuthTab('form-login');
     });
 
     document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        AUTH_PENDING.clear();
         switchAuthTab('form-login');
     });
 
@@ -431,9 +474,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
 
             if (res.ok && !data.error) {
-                document.getElementById('reset-conf-email').value = email;
-                document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
-                formResetConfirm.classList.add('active');
+                AUTH_PENDING.save('reset', email);
+                showResetConfirm(email);
             } else {
                 showError('reset-req-error', data.error || 'Fehler beim Senden.');
             }
@@ -458,6 +500,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
 
             if (res.ok && !data.error) {
+                AUTH_PENDING.clear();
                 alert(HC_I18N.t('Dein Passwort wurde erfolgreich aktualisiert.'));
                 switchAuthTab('form-login');
             } else {

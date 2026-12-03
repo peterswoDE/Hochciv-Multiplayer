@@ -200,6 +200,7 @@
         account_locked_out:          'Zu viele falsche Passwörter für dieses Konto. Versuche es in 15 Minuten erneut.',
         wrong_login:                 'Falscher Benutzername oder Passwort',
         account_not_activated:       'Konto noch nicht aktiviert',
+        activation_code_sent:        'Dein Konto ist noch nicht aktiviert. Wir haben dir den Code noch einmal per E-Mail geschickt.',
         token_missing:               'Token fehlt.',
         invalid_bot_token:           'Ungültiges Bot-Token.',
         bot_accounts_only:           'Nur für Bot-Konten.',

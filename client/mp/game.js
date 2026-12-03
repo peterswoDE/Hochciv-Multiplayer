@@ -78,7 +78,7 @@ if (originalGameOver) {
         if (MP.active) {
             // "Zurück zum Menü" deletes the local game ('hochciv.save') – here it only leaves
             const menu = $('go-menu');
-            if (menu) menu.onclick = () => { location.href = location.pathname; };
+            if (menu) menu.onclick = () => MP.leaveToMenu();
             MP.addGameOverPlayers();
             MP.addRematch();
             if (MP.lastStats && typeof STATS !== 'undefined') STATS.addToEndScreen(MP.lastStats);

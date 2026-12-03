@@ -219,7 +219,7 @@
                             </div>
                             <div class="form-group">
                                 <label for="act-code">6-stelliger Code</label>
-                                <input type="text" id="act-code" required>
+                                <input type="text" id="act-code" required autocomplete="one-time-code" inputmode="numeric">
                             </div>
                             <div id="act-error" class="error-msg"></div>
                             <button type="submit" class="btn btn-primary">Aktivieren & Einloggen</button>
@@ -251,7 +251,7 @@
                             </div>
                             <div class="form-group">
                                 <label for="reset-conf-code">6-stelliger Code</label>
-                                <input type="text" id="reset-conf-code" required>
+                                <input type="text" id="reset-conf-code" required autocomplete="one-time-code" inputmode="numeric">
                             </div>
                             <div class="form-group">
                                 <label for="reset-conf-pw">Neues Passwort</label>
@@ -324,6 +324,7 @@
     </div>
 
     <script src="https://unpkg.com/@simplewebauthn/browser@14.0.0/dist/bundle/index.umd.min.js"></script>
+    <script src="util.js"></script>
     <script src="errors.js"></script>
     <script src="i18n.js"></script>
     <script src="passkey.js"></script>

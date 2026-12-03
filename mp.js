@@ -349,6 +349,7 @@ const MP = {
             });
             this.socket.on('session:kicked', (data) => {
                 MP.active = false;
+                MP.forgetGame();
                 toast(data && data.reason ? TXS(data.reason) : TX('Du wurdest vom Host gekickt.'));
                 MP.setMode('menu'); // Snap directly to menu instead of waiting to reload
             });

@@ -325,7 +325,7 @@ Object.assign(MP, {
           <table style="width:100%; text-align:left; border-collapse:collapse; margin-bottom:15px;">
             ${this.players.map(p => `<tr><td><b>${escHtml(p.name)}</b> ${p.index === this.hostIndex ? `(${TX('Host')})` : ''}</td><td>${p.connected ? TX('Verbunden') : TX('Wartet')}</td></tr>`).join('')}
           </table>
-          <button class="btn wide ghost" onclick="location.reload()">${TX('Zuschauen beenden')}</button>
+          <button class="btn wide ghost" id="mp-watch-end" onclick="MP.leaveToMenu()">${TX('Zuschauen beenden')}</button>
         `;
             } else if (mode === 'waiting' && this.civDraft) {
                 return this.drawCivDraft();          // F34: the nation draft runs – the lobby is closed
@@ -465,7 +465,23 @@ Object.assign(MP, {
             mode = m; render();
         };
         this.renderLobby = render; // Export render method to dynamically update when lobby state changes
+        this.hookLobbyClose();
         render();
+    },
+
+    /**
+     * The lobby dialog closed with ✕ or a tap beside it: out of the lobby, as before – a reload
+     * then doesn't bring it back (MP.resumeGame). Capture phase: the dialog is still open then.
+     */
+    hookLobbyClose: function () {
+        if (this._lobbyCloseHooked) return;
+        this._lobbyCloseHooked = true;
+        document.addEventListener('click', e => {
+            const ov = $('overlay');
+            if (!ov || !ov.classList.contains('show') || (e.target !== ov && e.target.id !== 'ov-close')) return;
+            if (typeof S !== 'undefined' && S) return;      // in the game: a dialog of the game
+            if ($('mp-start-btn') || document.querySelector('#ov-body .mp-ready-hint') || $('mp-watch-end')) this.forgetGame();
+        }, true);
     },
 
     /** Menu: show one of the tabs ('running' | 'open'); `auto` = not picked by the player. */
@@ -982,6 +998,7 @@ Object.assign(MP, {
 
                 this.active = true;
                 this.spectator = false;
+                this.rememberGame();
                 this.players = ack.players;
                 this.gameConfig = ack.gameConfig || {};
                 this.hostIndex = ack.hostIndex !== undefined ? ack.hostIndex : 0;
@@ -1087,7 +1104,7 @@ Object.assign(MP, {
                     if (typeof REPLAY !== 'undefined') REPLAY.open(data.gameId);
                     else location.href = '/?replay=' + encodeURIComponent(data.gameId);
                 } else {
-                    toast(TX('Das Spiel ist schon zu Ende.'));
+                    toast(TXS({ code: 'game_ended' }));
                     if ($('mph-tabs')) this.hubLoad();               // the stale list: drop the game
                 }
                 return;
@@ -1120,6 +1137,7 @@ Object.assign(MP, {
         this.leaveAsync();
         this.active = true;
         this.spectator = !!ack.spectator;
+        this.rememberGame();
         this.lobbyIndex = this.spectator ? null : ack.playerIndex;
         if (this.spectator) this.playerIndex = -1;
         this.players = ack.players;
@@ -1127,8 +1145,60 @@ Object.assign(MP, {
         this.hostIndex = ack.hostIndex !== undefined ? ack.hostIndex : 0;
         this.spectatorCount = ack.spectators || 0;
         this.showCred();
-        if (ack.status === 'lobby') this.setMode(this.spectator ? 'watching' : 'waiting');
-        else toast(TX('Spiel läuft, lade Zustand...'));
+        const lobbyMode = this.spectator ? 'watching' : 'waiting';
+        if (ack.status !== 'lobby') toast(TX('Spiel läuft, lade Zustand...'));
+        else if (this.setMode) this.setMode(lobbyMode);
+        else this.showLobby().then(() => { if (this.active && this.sessionId) this.setMode(lobbyMode); });   // the lobby screen lives in showLobby
+    },
+
+    // ── A reload keeps the game ──────────────────────────────────────────────
+    // The server keeps a seat whose socket is gone (sockets/live/connect.js: in a running game
+    // it waits offline, in a lobby for LOBBY_GRACE_MS). So that a reload – F5, or a phone that
+    // reloads a tab left in the background – doesn't drop the player into the main menu, the
+    // tab remembers its live game (or lobby, or watched game) or Rundenspiel and opens it again
+    // at boot (client/mp/ui.js). sessionStorage: this tab only, like the seat's clientId.
+    // Leaving on purpose (MP.leaveToMenu, a kick, logout) forgets it.
+    GAME_KEY: 'mp-current-game',
+    rememberGame: function () {
+        const g = this.asyncId ? { asyncId: this.asyncId }
+            : this.sessionId ? { sessionId: this.sessionId, password: this.password, joinCode: this.joinCode } : null;
+        if (!g) return;
+        try { sessionStorage.setItem(this.GAME_KEY, JSON.stringify(g)); } catch (_) { /* storage off: a reload leaves the game */ }
+    },
+    forgetGame: function () {
+        try { sessionStorage.removeItem(this.GAME_KEY); } catch (_) { /* storage off */ }
+    },
+    /** Out of the game on purpose: the main menu, as a fresh page. */
+    leaveToMenu: function () {
+        this.forgetGame();
+        location.href = location.pathname;
+    },
+    /** At boot: back into the game this tab was in before the reload. False when there is none. */
+    resumeGame: async function () {
+        let g = null;
+        try { g = JSON.parse(sessionStorage.getItem(this.GAME_KEY)); } catch (_) { /* none or broken */ }
+        if (!g || typeof g !== 'object') { this.forgetGame(); return false; }
+        if (typeof g.asyncId === 'string') {
+            if (!this.user) { this.forgetGame(); return false; }     // logged out meanwhile: Rundenspiele need a login
+            ASYNC.open(g.asyncId);
+            return true;
+        }
+        if (typeof g.sessionId !== 'string') { this.forgetGame(); return false; }
+        this.sessionId = g.sessionId;
+        this.password = g.password;
+        this.joinCode = g.joinCode;
+        await this.connect();
+        this.socket.emit('session:connect', { sessionId: g.sessionId, clientId: this.getClientId(), password: g.password }, ack => {
+            // over, or the seat is gone (kicked, the lobby closed after its grace period): the menu
+            if (!ack || ack.error || ack.status === 'finished') {
+                this.forgetGame();
+                this.sessionId = null;
+                if (ack && ack.status === 'finished') toast(TXS({ code: 'game_ended' }));
+                return;
+            }
+            this.enterSession(ack);
+        });
+        return true;
     },
 
     joinPublic: function (joinCode, password) {
@@ -1186,6 +1256,7 @@ Object.assign(MP, {
                 if (ack.playerIndex !== undefined) this.lobbyIndex = ack.playerIndex;
                 this.active = true;
                 this.spectator = false;
+                this.rememberGame();
                 this.players = ack.players;
                 this.gameConfig = ack.gameConfig || config;
                 this.hostIndex = ack.hostIndex !== undefined ? ack.hostIndex : 0;
