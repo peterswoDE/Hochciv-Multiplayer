@@ -617,6 +617,7 @@ const ASYNC = {
         MP.sessionId = null;
         MP.renderLobby = null;
         MP.lobbyIndex = view.mySlot;
+        MP.rememberGame();              // a reload opens it again (client/mp/lobby.js)
         MP.lastTurnKey = null;
         this.view = null;
         this.placing = false;
@@ -628,6 +629,7 @@ const ASYNC = {
     /** Leave the game view (the game itself goes on). `stay`: on this page (into a live lobby). */
     close: function (stay) {
         if (MP.socket && MP.asyncId) MP.socket.emit('async:close', {});
+        MP.forgetGame();
         MP.clearScenes();
         MP.asyncId = null;
         MP.nextIds = [];
