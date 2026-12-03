@@ -69,6 +69,7 @@ The server limits logins and other requests per minute, so tests run back to bac
 | `ready/ready.test.js` | lobby ready check: status column, the count on the start button, settings clear the ticks, the host's question, English | default |
 | `placement/world.test.js` | the "Welt" button while start tiles are placed in a live game | default |
 | `placement/hex.test.js` | the tile map shapes in lobbies and Rundenspiele (14 triangles with four empires; no experimental entry since v111) | default |
+| `reload/reload.test.js` | a reload of the tab keeps the player in their lobby, live game (also as a spectator) or Rundenspiel; leaving on purpose, closing the lobby with ✕, a kick, an unknown game or a guest with a Rundenspiel noted all end in the menu | default |
 | `rematch/rematch.test.js` | rematch of a live game | default |
 | `report/report.test.js` | in-game player list: turn order and positions; the player report (score, rank, victory progress, empire, abilities, read-only tech tree, trend via `game:trend` without income), English | default |
 | `replay/replay.test.js` | replays | default |

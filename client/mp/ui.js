@@ -63,6 +63,7 @@ Object.assign(MP, {
         try {
             await fetch('/api/auth/logout', { method: 'POST' });
             sessionStorage.removeItem('hochciv_guest');
+            MP.forgetGame();
             window.location.reload();
         } catch (e) {
             console.error('Logout failed', e);
@@ -421,7 +422,7 @@ window.addEventListener('DOMContentLoaded', () => {
         btn.textContent = TX('Zurück zum Hauptmenü');
         btn.onclick = MP.asyncId
             ? () => { closeModal(); ASYNC.close(); show('screen-menu'); ASYNC.refreshBadge(); }
-            : () => { location.href = location.pathname; };
+            : () => MP.leaveToMenu();
         quit.parentNode.insertBefore(btn, quit);
         if (MP.canResign()) {
             const r = document.createElement('button');
@@ -486,6 +487,11 @@ window.addEventListener('DOMContentLoaded', () => {
             ASYNC.open(id);
         } else if (OLD_VERSIONS.includes(APP_VERSION_HERE)) {
             location.replace('/');           // /v98/ only opens Rundenspiele and replays of that version
+        } else if (!MP.IN_ACTIVITY && MP.resumeGame) {
+            // reloaded in a game: back into it (client/mp/lobby.js); else a pending login step
+            MP.resumeGame().then(resumed => {
+                if (!resumed && !MP.user && !oauth && MPUtil.authPending.load()) MP.showAuthModal();
+            });
         } else if (!MP.user && !oauth && MPUtil.authPending.load()) {
             // the tab was reloaded while the player fetched a code from their mail (phones do
             // that): the login dialog again, on that step (client/app.js)

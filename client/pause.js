@@ -99,6 +99,7 @@
             const me = (MP.players || []).find(p => p.index === MP.lobbyIndex);
             const mine = !MP.spectator && MP.user && me && me.userId && !me.resigned;
             MP.paused = null;
+            MP.forgetGame();            // the live game is gone; the Rundenspiel remembers itself
             this.draw();
             const go = () => { location.href = location.pathname + '?async=' + encodeURIComponent(d.asyncId); };
             if (mine && d.restart) {
