@@ -131,14 +131,23 @@ router.post('/register', registerLimit, async (req, res) => {
     }
     const password_hash = await bcrypt.hash(password, 10);
     const user = User.build({ username, email, password_hash, isActive: false });
-    const activationCode = issueCode(user, 'activationCode', 'activationCodeExpiresAt', 60 * 60 * 1000); // 1 hour
-    await user.save();
-
-    const text = `Dein Hochciv Aktivierungscode lautet: ${activationCode}`;
-    await sendMail(email, 'Hochciv Account aktivieren', text, text);
+    await sendActivationCode(user);
 
     return res.json({ ok: true, message: 'Activation code sent' });
 });
+
+/**
+ * The activation code by e-mail: the one still valid (sent again, so it grants no new guesses),
+ * or a new one for an hour. Saves the user.
+ */
+async function sendActivationCode(user) {
+    const live = user.activationCode && user.activationCodeExpiresAt instanceof Date && user.activationCodeExpiresAt > new Date();
+    const code = live ? user.activationCode
+        : issueCode(user, 'activationCode', 'activationCodeExpiresAt', 60 * 60 * 1000); // 1 hour
+    await user.save();
+    const text = `Dein Hochciv Aktivierungscode lautet: ${code}`;
+    await sendMail(user.email, 'Hochciv Account aktivieren', text, text);
+}
 
 // Activate endpoint
 router.post('/activate', registerLimit, async (req, res) => {
@@ -172,8 +181,17 @@ router.post('/login', loginLimit, (req, res, next) => {
                 if (login) loginFails.set(login, failsOf(login).concat(Date.now()));
                 return res.status(401).json(fail('wrong_login'));
             }
-            if (!user.isActive) return res.status(403).json(fail('account_not_activated'));
             if (user.isBanned) return res.status(403).json(fail('account_banned'));
+            if (!user.isActive) {
+                // The right password, so the account's owner – who may have lost the activation form
+                // (a phone reloads a tab left for the mail app): the code again, and the page opens
+                // the form for this username. Codes per hour are limited as for a password reset.
+                if (!mayIssueCode(user, 'activationCode')) {
+                    return res.status(403).json(Object.assign(fail('account_not_activated'), { activate: user.username }));
+                }
+                await sendActivationCode(user);
+                return res.status(403).json(Object.assign(fail('activation_code_sent'), { activate: user.username }));
+            }
 
             const methods = await secondFactors(user);
             if (methods) {

@@ -23,5 +23,30 @@
         return data;
     }
 
-    window.MPUtil = { esc, api };
+    /**
+     * A login step waiting for an e-mailed code (the activation, a password reset, the second
+     * factor): phones often reload a tab left for the mail app, so the login page (client/app.js)
+     * keeps the step here and opens it again – the game page (client/mp/ui.js) its login dialog.
+     * sessionStorage: this tab only; kept as long as the code is valid (an hour at most).
+     */
+    const AUTH_PENDING_KEY = 'hochciv_auth_pending';
+    const AUTH_PENDING_MS = { activate: 60 * 60 * 1000, reset: 60 * 60 * 1000, mfa: 10 * 60 * 1000 };
+    const authPending = {
+        save(step, value) {
+            try { sessionStorage.setItem(AUTH_PENDING_KEY, JSON.stringify({ step, value, at: Date.now() })); } catch (_) { /* storage off: no resume */ }
+        },
+        /** { step, value } while it lasts, else null. */
+        load() {
+            let p = null;
+            try { p = JSON.parse(sessionStorage.getItem(AUTH_PENDING_KEY)); } catch (_) { /* none or broken */ }
+            if (p && typeof p.value === 'string' && Date.now() - p.at < (AUTH_PENDING_MS[p.step] || 0)) return { step: p.step, value: p.value };
+            if (p) authPending.clear();
+            return null;
+        },
+        clear() {
+            try { sessionStorage.removeItem(AUTH_PENDING_KEY); } catch (_) { /* storage off */ }
+        },
+    };
+
+    window.MPUtil = { esc, api, authPending };
 })();
