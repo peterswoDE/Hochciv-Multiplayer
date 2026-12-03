@@ -311,6 +311,8 @@ app.use('/api/friends', require('./routes/friends'));
 app.use('/api/seasons', require('./routes/seasons'));
 // Weekly challenge (utils/challenge.js)
 app.use('/api/challenge', require('./routes/challenge'));
+// Challenges made by players (utils/scenario.js)
+app.use('/api/scenarios', require('./routes/scenarios'));
 // Single-player games for the statistics (F28, utils/solo.js)
 app.use('/api/solo', require('./routes/solo'));
 // Discord Activity (Embedded App SDK)

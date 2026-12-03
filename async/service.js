@@ -35,6 +35,8 @@ const BotFilter = require('../utils/botfilter');
 // they need it, so both can be required here at load time (CQ-18 of the code quality review)
 const Ladder = require('./ladder');
 const Challenge = require('../utils/challenge');
+const Scenario = require('../utils/scenario');
+const ScenarioGoal = require('../game-core/scenario');
 
 const DAY = 24 * 60 * 60 * 1000;
 const TIMEOUT_MS = Number(process.env.ASYNC_TIMEOUT_MS) || 7 * DAY;
@@ -632,6 +634,10 @@ async function processResult(g) {
             try { await Challenge.recordResult(g, players, game.id); }
             catch (err) { console.error(`[Challenge] Result of ${g.id} failed:`, err); }
         }
+        if (g.config.scenario) {
+            try { await Scenario.recordResult(g, players, game.id); }
+            catch (err) { console.error(`[Scenario] Result of ${g.id} failed:`, err); }
+        }
         g.result = { ...result, replay };
         if (g.config.arenaLadder) Ladder.changed();
     } catch (err) {
@@ -816,6 +822,51 @@ async function fromLive(hostUser, session, opts) {
             + (ranked ? ' Wer in dieser Zeit nicht zieht, dessen Reich übernimmt die KI – ohne MMR-Abzug, weil ihr diese Regeln nicht gewählt habt.' : ''),
     });
     return { id: g.id, guests };
+}
+
+/**
+ * An attempt at a player-made challenge (#144, utils/scenario.js): a Rundenspiel from the
+ * challenge's state, the challenger in their empire, the KI in all others. Like fromLive, the
+ * game starts in the middle; the goal (config.scenario) is checked after every turn
+ * (async/logic.js finishAndAdvance). It is played with the engine the state comes from while the
+ * server still has it, else with the current one. Returns { id } or { error }.
+ */
+async function fromScenario(user, sc) {
+    const active = await AsyncGame.count({ where: { status: ACTIVE, participantIds: { [Op.contains]: [user.id] } } });
+    if (active >= MAX_ACTIVE_PER_USER) return fail('too_many_async_games', MAX_ACTIVE_PER_USER);
+    if (!engine.ensureEngineLoaded()) return fail('engine_not_ready');
+    const S = ScenarioGoal.startState(sc, sc.seed, user.username);
+    const now = Date.now();
+    const seats = S.players.filter(p => p.kind !== 'barbar').sort((a, b) => a.slot - b.slot).map(sp => ({
+        slot: sp.slot, civ: sp.civ, ability: sp.ability || 'basis', drafted: sp.drafted || null, kind: 'ki', userId: null, name: null,
+        roman: sp.roman || null, color: sp.color || null, kiLevel: sc.kiLevel,
+        started: true, replaced: false, penalty: 0, joinedAt: now,
+    }));
+    const mine = seats[S.players[sc.seat].slot];
+    Object.assign(mine, { kind: 'human', userId: user.id, name: user.username, kiLevel: null });
+    const version = engine.OLD_VERSIONS.includes(sc.version) ? sc.version : engine.version();
+    const config = {
+        mapKey: S.marathon ? 'marathon' : '0', civMode: 'fixed', turnOrder: 'classic',
+        events: !!S.ev, eventMode: S.ev && S.ev.mode === 'easy' ? 'easy' : 'hard', wonders: !!S.wo,
+        hexTiles: false, expCivs: false, difficulty: sc.kiLevel, ranked: false, isPublic: false, turnDays: 7,
+        seed: S.seed, playerCount: seats.length, humanCount: 1, noKi: false, duel: !!S.duel,
+        playerBots: false, playerBotLimit: null, playerBotFilter: null, startPlayer: 0,
+        scenario: { id: sc.id, name: sc.name, idx: sc.seat, goal: sc.goal, startRound: sc.state.round },
+    };
+    const g = {
+        engine: version, hostUserId: user.id, status: 'playing', config, seats,
+        invites: [], pre: null, hold: false, result: null, state: S,
+        chat: [], chatMutes: {}, stats: null, marks: null, scenes: null, replay: null,
+    };
+    g.joinCode = await generateJoinCode();
+    g.waitSince = now;
+    g.reminded = false;
+    const row = await AsyncGame.create(Object.assign({ joinCode: g.joinCode, hostUserId: user.id }, rowFields(g)));
+    g.id = row.id;
+    cacheCreated(g);
+    // saved; the KI plays on if it is its turn
+    await withGame(g.id, () => ({ ok: true }));
+    return { id: g.id };
 }
 
 const canSee = (g, uid, code) => g.seats.some(s => s.userId === uid) ||
@@ -1302,7 +1353,7 @@ function evict(id) {
 }
 
 module.exports = {
-    init, evict, flushAll, create, createLadderGame, fromLive, info, join, leave, cancel, dropChallenge, invite, decline, list, open, action, place, draftPick, civDraftPick, chat, report, resign,
+    init, evict, flushAll, create, createLadderGame, fromLive, fromScenario, info, join, leave, cancel, dropChallenge, invite, decline, list, open, action, place, draftPick, civDraftPick, chat, report, resign,
     setNotifyEmail, setNotifyDiscord, sweep, room, removeUser, purgeEndedChats,
     ACTIVE, MAX_ACTIVE_PER_USER,
     processResult,      // for tests/score
