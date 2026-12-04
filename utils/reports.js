@@ -10,6 +10,8 @@
  *   · Guests (no account) can't write texts at all, only emotes and pings.
  *   · Map report: a logged-in player reports a published map of the map browser (reportMap).
  *     The map is stored with it as it was; the admin can unpublish it from the report.
+ *   · Challenge report: the same for a published challenge (reportScenario, #144): its name,
+ *     description and goal are stored with it.
  *   · Block: a player stops seeing an account's messages and pings. The list is kept with the
  *     account (users.blockedPlayers), for guests on the device; the client hides the messages
  *     (client/chat.js). Guests can't be blocked – only muted for the running game, on the device.
@@ -92,6 +94,29 @@ async function reportMap({ map, reporter, reason }) {
         context: map.map,
     });
     console.log(`[Reports] ${reporter.username} reported the map „${map.name}" (${map.code}) of ${map.ownerName}.`);
+    return { ok: true };
+}
+
+/**
+ * Report a published challenge (#144). `scenario`: utils/scenario.js forReport(), `reporter`: the
+ * logged-in user. Returns { ok } or { error }.
+ */
+async function reportScenario({ scenario, reporter, reason }) {
+    if (!scenario) return fail('scenario_unpublished');
+    if (scenario.ownerId === reporter.id) return fail('cannot_report_own_scenario');
+    if (await Report.count({ where: { kind: 'scenario', sourceId: scenario.id, reporterId: reporter.id, status: 'open' } }))
+        return fail('scenario_reported');
+    if (rateLimited(reporter.id)) return fail('too_many_reports');
+    const text = typeof reason === 'string' ? reason.replace(/\s+/g, ' ').trim().slice(0, MAX_REASON) : '';
+    await Report.create({
+        kind: 'scenario', source: 'scenario', sourceId: scenario.id,
+        reporterId: reporter.id, reporterName: reporter.username,
+        reportedId: scenario.ownerId, reportedName: scenario.ownerName,
+        reason: text || null,
+        message: { id: scenario.id, name: scenario.name, code: scenario.code },
+        context: { description: scenario.description, goal: scenario.goal },
+    });
+    console.log(`[Reports] ${reporter.username} reported the challenge „${scenario.name}" (${scenario.code}) of ${scenario.ownerName}.`);
     return { ok: true };
 }
 
@@ -234,6 +259,6 @@ function startCleanup() {
 }
 
 module.exports = {
-    report, reportMap, moderate, muteActive, block, unblock, publicBlocks, list, update, removeUser, cleanup, startCleanup,
+    report, reportMap, reportScenario, moderate, muteActive, block, unblock, publicBlocks, list, update, removeUser, cleanup, startCleanup,
     KEEP_YEARS, MUTE_MS, STATUSES, GUEST_TEXT, AUTO_REPORTER,
 };

@@ -26,6 +26,7 @@ const SeasonResult = require('./SeasonResult')(sequelize);
 const ChallengeResult = require('./ChallengeResult')(sequelize);
 const Scenario = require('./Scenario')(sequelize);
 const ScenarioResult = require('./ScenarioResult')(sequelize);
+const ScenarioFavorite = require('./ScenarioFavorite')(sequelize);
 const Setting = require('./Setting')(sequelize);
 
 // Define relationships if needed in the future
@@ -63,5 +64,6 @@ module.exports = {
     ChallengeResult,
     Scenario,
     ScenarioResult,
+    ScenarioFavorite,
     Setting,
 };

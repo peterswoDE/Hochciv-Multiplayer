@@ -209,6 +209,26 @@ function unit() {
         await pb.click('#sc-code-form button');
         await pb.waitForSelector('#sc-continue', { timeout: 10000 });
         ok(/Dein Versuch läuft/.test(await pb.textContent('#sc-box')), 'by code: the running attempt to continue');
+        ok(await pb.evaluate(() => !!document.getElementById('sc-report') && !document.getElementById('sc-unlist')), 'challenge dialog: ⚑ for others, no unlisting for players');
+        await pb.click('#sc-fav');
+        await pb.waitForFunction(() => /★ 1 Favorit/.test(document.getElementById('sc-fav').textContent), null, { timeout: 10000 });
+        ok(true, 'challenge dialog: ★ marks a favourite');
+
+        // the browser: search by the author, the favourites tab
+        await pb.evaluate(() => SCENARIO.openHub());
+        await pb.waitForSelector('#sc-q');
+        await pb.fill('#sc-q', E.name);
+        await pb.waitForFunction(() => /Durchhalten/.test((document.getElementById('sc-list') || {}).textContent || ''), null, { timeout: 10000 });
+        const item = await pb.textContent('#sc-list li');
+        ok(/Überlebe 3 Runden/.test(item) && item.includes(E.name) && /★ 1/.test(item) && /▶ 1/.test(item), 'browser: found by the author, goal, ★ and ▶', item.replace(/\s+/g, ' '));
+        await pb.click('.sc-tab[data-tab="favorites"]');
+        await pb.waitForFunction(() => /Durchhalten/.test(document.getElementById('sc-list').textContent) && document.getElementById('sc-bar').hidden === false, null, { timeout: 10000 });
+        await pb.click('#sc-list .sc-fav');
+        await pb.waitForFunction(() => !/Durchhalten/.test(document.getElementById('sc-list').textContent), null, { timeout: 10000 });
+        ok(true, 'browser: favourites tab, unmarking takes it out');
+        await pb.click('.sc-tab[data-tab="mine"]');
+        await pb.waitForFunction(() => document.getElementById('sc-bar').hidden && /noch keine Challenge gemacht/.test(document.getElementById('sc-list').textContent), null, { timeout: 10000 });
+        ok(true, 'browser: own challenges (none for B)');
 
         // English
         await pb.evaluate(() => { localStorage.setItem('hochciv.lang', 'en'); });
@@ -217,8 +237,8 @@ function unit() {
         await pb.evaluate(id => SCENARIO.open(id), scId);
         await pb.waitForSelector('#sc-continue', { timeout: 10000 });
         await pb.evaluate(() => SCENARIO.openHub());
-        await pb.waitForSelector('#sc-mine');
-        const missing = await pb.evaluate(() => HC_I18N.missing().filter(k => /Challenge|Ziel|Runden|Reich|Veröffentlich/.test(k)));
+        await pb.waitForSelector('#sc-list li, #sc-list .mph-empty');
+        const missing = await pb.evaluate(() => HC_I18N.missing().filter(k => /Challenge|Ziel|Runden|Reich|Veröffentlich|Favorit|Browser|Melde/.test(k)));
         ok(!missing.length, 'English: no German left', missing.join(' | '));
         await pb.evaluate(() => localStorage.removeItem('hochciv.lang'));
         await ca.close(); await cb.close();
@@ -229,6 +249,8 @@ function unit() {
         await browser.close();
         const ids = users.map(u => `'${u.id}'`).join(',');
         if (ids) {
+            sql(`DELETE FROM reports WHERE kind = 'scenario' AND "reporterId" IN (${ids})`);
+            sql(`DELETE FROM scenario_favorites WHERE "userId" IN (${ids})`);
             sql(`DELETE FROM scenario_results WHERE "userId" IN (${ids})`);
             sql(`DELETE FROM scenarios WHERE "ownerId" IN (${ids})`);
             sql(`DELETE FROM async_games WHERE "hostUserId" IN (${ids})`);

@@ -9,6 +9,11 @@
  * 6-character code, as maps get one (maps/service.js); with it anybody finds the challenge.
  * Unpublished ones only their author sees.
  *
+ * Browser (browse): every published challenge – sorted by favourites, newest or most played,
+ * searchable by name and author, filtered by goal. Logged-in players mark favourites
+ * (ScenarioFavorite, counted in Scenario.favorites) and report challenges (utils/reports.js, kind
+ * 'scenario'); an admin takes one out of the browser by unpublishing it (adminUnpublish).
+ *
  * Fair play: the state is cleaned (names, log and dice gone), and every attempt gets the same
  * fixed dice (the challenge's secret `seed`, S.fixedDice) – which techs become available and the
  * event of every round fall the same however it is played; battles still depend on the play.
@@ -22,8 +27,8 @@
  * statistics, badges); it changes no MMR.
  */
 const crypto = require('crypto');
-const { UniqueConstraintError } = require('sequelize');
-const { Scenario, ScenarioResult, User, Replay: ReplayRow } = require('../models');
+const { Op, UniqueConstraintError } = require('sequelize');
+const { sequelize, Scenario, ScenarioResult, ScenarioFavorite, User, Replay: ReplayRow } = require('../models');
 const engine = require('../engine-adapter');
 const Replay = require('./replay');
 const Goal = require('../game-core/scenario');
@@ -57,7 +62,7 @@ function entry(row, author) {
     const S = row.state, me = S.players[row.seat] || {};
     return {
         id: row.id, name: row.name, description: row.description, goal: row.goal, kiLevel: row.kiLevel,
-        code: row.code || null, publishedAt: row.publishedAt || null, plays: row.plays, createdAt: row.createdAt,
+        code: row.code || null, publishedAt: row.publishedAt || null, plays: row.plays, favorites: row.favorites || 0, createdAt: row.createdAt,
         author: author === undefined ? undefined : author, version: row.version,
         round: S.round, civ: me.civ, ability: me.ability || 'basis', roman: me.roman || null, color: me.color || null,
         players: S.players.map((p, i) => ({ civ: p.civ, kind: i === row.seat ? 'human' : p.kind, roman: p.roman || null, color: p.color || null, dead: !!p.dead, me: i === row.seat }))
@@ -184,6 +189,7 @@ async function info(user, id) {
             running: running ? { asyncId: running.asyncId } : null,
             best: rank >= 0 ? publicRow(board[rank], rank + 1) : null,
             own: row.ownerId === user.id,
+            fav: !!(await ScenarioFavorite.count({ where: { userId: user.id, scenarioId: row.id } })),
         };
     }
     const owner = await User.findByPk(row.ownerId, { attributes: ['username'] });
@@ -194,7 +200,7 @@ async function info(user, id) {
         scenario: Object.assign(entry(row, owner ? owner.username : null), { source }),
         list: board.slice(0, BOARD_SIZE).map((r, i) => publicRow(r, i + 1)),
         finished: board.length, playing,
-        me,
+        me, moderator: isAdmin(user),
     };
 }
 
@@ -205,6 +211,102 @@ async function byCode(user, code) {
     const row = await Scenario.findOne({ where: { code: c }, attributes: ['id'] });
     if (!row) return fail('no_published_scenario');
     return info(user, row.id);
+}
+
+// ── Browser ─────────────────────────────────────────────────────────────────
+
+const PAGE = 20;
+const MAX_LIMIT = 50;
+const SORTS = {
+    popular: [['favorites', 'DESC'], ['plays', 'DESC'], ['publishedAt', 'DESC']],
+    new: [['publishedAt', 'DESC']],
+    played: [['plays', 'DESC'], ['favorites', 'DESC'], ['publishedAt', 'DESC']],
+};
+const isAdmin = user => !!user && require('./roles').can(user, 'admin.manage');
+// a LIKE pattern for `text` anywhere – its own % and _ count as letters
+const likeAnywhere = text => '%' + text.replace(/[\\%_]/g, ch => '\\' + ch) + '%';
+
+/**
+ * The published challenges, a page at a time.
+ *   sort   'popular' (favourites, then plays) | 'new' | 'played'
+ *   only   'favorites' (the viewer's) | 'mine' (the viewer's own) | none
+ *   q      part of the challenge's or the author's name
+ *   goal   only this goal type (win | winBy | survive | points)
+ *   page, limit
+ * `viewer` may be null (not logged in): no favourite flags then.
+ */
+async function browse(viewer, { sort, only, q, goal, page, limit } = {}) {
+    const and = [{ code: { [Op.ne]: null } }];
+    if (only === 'favorites' || only === 'mine') {
+        if (!viewer) return fail('scenario_login_needed');
+        if (only === 'mine') and.push({ ownerId: viewer.id });
+        else and.push({ id: { [Op.in]: sequelize.literal(`(SELECT "scenarioId" FROM scenario_favorites WHERE "userId" = ${sequelize.escape(viewer.id)})`) } });
+    }
+    const text = String(q == null ? '' : q).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40);
+    if (text) {
+        and.push({
+            [Op.or]: [
+                { name: { [Op.iLike]: likeAnywhere(text) } },
+                { ownerId: { [Op.in]: sequelize.literal(`(SELECT id FROM users WHERE username ILIKE ${sequelize.escape(likeAnywhere(text))})`) } },
+            ],
+        });
+    }
+    if (Goal.GOALS.includes(goal)) and.push(sequelize.where(sequelize.literal(`goal->>'type'`), goal));
+    const size = Math.min(MAX_LIMIT, Math.max(1, Math.floor(Number(limit)) || PAGE));
+    const offset = Math.max(0, Math.floor(Number(page)) || 0) * size;
+    const { rows, count } = await Scenario.findAndCountAll({
+        where: { [Op.and]: and }, order: SORTS[sort] || SORTS.popular, offset, limit: size,
+        attributes: { exclude: ['seed'] },
+    });
+    const owners = [...new Set(rows.map(r => r.ownerId))];
+    const authors = new Map(owners.length
+        ? (await User.findAll({ where: { id: owners }, attributes: ['id', 'username'] })).map(u => [u.id, u.username]) : []);
+    const favs = new Set(viewer && rows.length
+        ? (await ScenarioFavorite.findAll({ where: { userId: viewer.id, scenarioId: rows.map(r => r.id) }, attributes: ['scenarioId'] })).map(f => f.scenarioId) : []);
+    return {
+        scenarios: rows.map(r => Object.assign(entry(r, authors.get(r.ownerId) || null), { fav: favs.has(r.id), own: !!viewer && r.ownerId === viewer.id })),
+        total: count, more: offset + rows.length < count, moderator: isAdmin(viewer),
+    };
+}
+
+/** Mark (on) or unmark a favourite. Only published challenges can become one. */
+async function setFavorite(user, id, on) {
+    if (!UUID_RE.test(String(id))) return fail('scenario_not_found');
+    return sequelize.transaction(async transaction => {
+        const row = await Scenario.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE, attributes: ['id', 'code', 'favorites'] });
+        if (!row) return fail('scenario_not_found');
+        if (on) {
+            if (!row.code) return fail('scenario_unpublished');
+            const [, created] = await ScenarioFavorite.findOrCreate({ where: { userId: user.id, scenarioId: id }, transaction });
+            if (created) await row.increment('favorites', { transaction });
+        } else {
+            const gone = await ScenarioFavorite.destroy({ where: { userId: user.id, scenarioId: id }, transaction });
+            if (gone) await row.decrement('favorites', { by: gone, transaction });
+        }
+        await row.reload({ transaction });
+        return { fav: !!on, favorites: Math.max(0, row.favorites) };
+    });
+}
+
+/** A published challenge for a report (utils/reports.js): its owner and what the browser shows of it. */
+async function forReport(id) {
+    if (!UUID_RE.test(String(id))) return null;
+    const row = await Scenario.findOne({ where: { id, code: { [Op.ne]: null } } });
+    if (!row) return null;
+    const owner = await User.findByPk(row.ownerId, { attributes: ['username'] });
+    return { id: row.id, code: row.code, name: row.name, description: row.description, goal: row.goal, ownerId: row.ownerId, ownerName: owner ? owner.username : '?' };
+}
+
+/** Admin: take a challenge out of the browser (it stays with its author, the code stops working). */
+async function adminUnpublish(admin, id) {
+    if (!UUID_RE.test(String(id))) return fail('scenario_not_found');
+    const row = await Scenario.findByPk(id, { attributes: ['id', 'name', 'code', 'ownerId', 'publishedAt'] });
+    if (!row) return fail('scenario_not_found');
+    if (!row.code) return { ok: true };
+    console.log(`[Scenarios] ${admin.username} unpublished „${row.name}" (${row.code}) of ${row.ownerId}.`);
+    Object.assign(row, { code: null, publishedAt: null });
+    await row.save();
+    return { ok: true };
 }
 
 // ── Playing ─────────────────────────────────────────────────────────────────
@@ -256,6 +358,11 @@ async function recordResult(g, players, gameId) {
 /** Account deleted: its challenges (with everybody's attempts at them) and its attempts go. */
 async function removeUser(userId, transaction) {
     await ScenarioResult.destroy({ where: { userId }, transaction });
+    // the account's favourites: the challenges they counted for lose one
+    for (const f of await ScenarioFavorite.findAll({ where: { userId }, transaction })) {
+        await Scenario.decrement('favorites', { where: { id: f.scenarioId }, transaction });
+        await f.destroy({ transaction });
+    }
     await Scenario.destroy({ where: { ownerId: userId }, transaction });
 }
 
@@ -263,9 +370,21 @@ async function removeUser(userId, transaction) {
 async function mergeUser(fromId, into, transaction) {
     await Scenario.update({ ownerId: into.id }, { where: { ownerId: fromId }, transaction });
     await ScenarioResult.update({ userId: into.id, username: into.username }, { where: { userId: fromId }, transaction });
+    // favourites: a challenge both accounts like counts once
+    const have = new Set((await ScenarioFavorite.findAll({ where: { userId: into.id }, attributes: ['scenarioId'], transaction })).map(f => f.scenarioId));
+    for (const f of await ScenarioFavorite.findAll({ where: { userId: fromId }, transaction })) {
+        if (have.has(f.scenarioId)) {
+            await Scenario.decrement('favorites', { where: { id: f.scenarioId }, transaction });
+            await f.destroy({ transaction });
+        } else {
+            f.userId = into.id;
+            await f.save({ transaction });
+        }
+    }
 }
 
 module.exports = {
     create, list, remove, publish, unpublish, info, byCode, start, recordResult, removeUser, mergeUser,
+    browse, setFavorite, forReport, adminUnpublish,
     normalizeCode, MAX_SCENARIOS, NAME_MAX, DESCRIPTION_MAX,
 };

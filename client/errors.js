@@ -306,6 +306,9 @@
         scenario_not_found:          'Diese Challenge gibt es nicht.',
         scenario_code_format:        'Ein Challenge-Code hat %s Zeichen (Buchstaben und Ziffern).',
         no_published_scenario:       'Zu diesem Code gibt es keine veröffentlichte Challenge.',
+        scenario_unpublished:        'Diese Challenge ist nicht mehr veröffentlicht.',
+        cannot_report_own_scenario:  'Deine eigene Challenge kannst du nicht melden.',
+        scenario_reported:           'Du hast diese Challenge schon gemeldet.',
         // ── Friends ───────────────────────────────────────────────────────────────────────────────────
         friends_login_needed:        'Freunde gibt es nur mit Anmeldung.',
         bots_no_friend_requests:     'Bots schicken keine Freundschaftsanfragen.',

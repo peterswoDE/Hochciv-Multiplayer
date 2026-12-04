@@ -515,6 +515,33 @@ document.addEventListener('DOMContentLoaded', async () => {
         </div>`;
     }
 
+    // A reported challenge (#144): name, code, goal and description, to take out of the browser
+    function renderScenarioReport(r, i, acc, closed, ban) {
+        const m = r.message || {}, c = r.context || {};
+        const actions = r.status === 'open'
+            ? `<input type="text" id="report-note-${i}" maxlength="1000" placeholder="${tx('Notiz (freiwillig)')}">
+               <button class="btn small error" onclick="reportAction(${i}, 'unlist')">${tx('Challenge zurückziehen')}</button>
+               <button class="btn small btn-primary" onclick="reportAction(${i}, 'resolved')">${tx('Erledigt')}</button>
+               <button class="btn small" onclick="reportAction(${i}, 'dismissed')">${tx('Verwerfen')}</button>${ban}`
+            : `<button class="btn small" onclick="reportAction(${i}, 'open')">${tx('Wieder öffnen')}</button>${ban}`;
+        const g = c.goal || {};
+        const goal = g.type === 'winBy' ? tx('Gewinne innerhalb von %s Runden', g.rounds)
+            : g.type === 'survive' ? tx('Überlebe %s Runden', g.rounds)
+                : g.type === 'points' ? tx('Erreiche %s Punkte innerhalb von %s Runden', g.points, g.rounds) : tx('Gewinne das Spiel');
+        return `<div class="report-card">
+            <div class="report-head">
+                <strong>${esc(r.reportedName)}</strong>
+                <span class="report-meta">${tx('gemeldet von %s', esc(r.reporterName))} · ${fmtTime(r.createdAt)} · ${tx('Challenge')}</span>
+            </div>
+            <div><strong>${tx('Challenge:')}</strong> ${esc(m.name)} <span class="report-meta">(${tx('Code')} ${esc(m.code)})</span></div>
+            <div><strong>${tx('Ziel:')}</strong> ${esc(goal)}</div>
+            ${c.description ? `<div><strong>${tx('Beschreibung:')}</strong> ${esc(c.description)}</div>` : ''}
+            ${r.reason ? `<div><strong>${tx('Grund:')}</strong> ${esc(r.reason)}</div>` : ''}
+            ${closed}
+            <div class="report-actions w">${actions}</div>
+        </div>`;
+    }
+
     // A bot suspended by the limits per account (utils/account-limits.js): what it ran into how often
     function renderLimitReport(r, i, acc, closed, ban) {
         const m = r.message || {};
@@ -552,6 +579,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? `<button class="btn small error" onclick="reportAction(${i}, 'ban')">${tx('Konto sperren')}</button>`
             : (acc && acc.isBanned ? `<span class="badge banned">${tx('Gesperrt')}</span>` : '');
         if (r.kind === 'map') return renderMapReport(r, i, acc, closed, ban);
+        if (r.kind === 'scenario') return renderScenarioReport(r, i, acc, closed, ban);
         if (r.kind === 'limit') return renderLimitReport(r, i, acc, closed, ban);
         const chat = (r.context || []).map(m => {
             const cls = m.id === r.message.id ? 'reported' : (m.name === r.reportedName ? 'by-reported' : '');
@@ -586,6 +614,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             return loadAdminReports(false);
         }
         const note = document.getElementById(`report-note-${i}`);
+        // a reported challenge: out of the challenge browser, then the report is done
+        if (action === 'unlist' && r.kind === 'scenario') {
+            if (!confirm(tx('„%s" aus dem Challenge-Browser nehmen? Die Challenge bleibt bei %s, ihr Code funktioniert nicht mehr.', r.message.name, r.reportedName))) return;
+            const un = await post(`/api/admin/scenarios/${encodeURIComponent(r.sourceId)}/unpublish`, {}).catch(() => null);
+            if (!un || !un.ok) return fail(un);
+            action = 'resolved';
+            if (note && !note.value.trim()) note.value = tx('Challenge zurückgezogen');
+        }
         // a reported map: out of the map browser, then the report is done
         if (action === 'unlist') {
             if (!confirm(tx('„%s" aus dem Kartenbrowser nehmen? Die Karte bleibt im Konto von %s, ihr Code funktioniert nicht mehr.', r.message.name, r.reportedName))) return;

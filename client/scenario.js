@@ -50,27 +50,135 @@
             return T('%s Punkte, nicht geschafft', r.points);
         },
 
-        // ── Own challenges, by code ────────────────────────────────────────────
+        // ── Browser: published challenges, favourites, own ones, by code ───────
 
-        openHub: async function () {
+        // tab, search, goal filter and page of the browser; `list`: the entries shown
+        hub: { tab: 'popular', q: '', goal: '', page: 0, list: [], more: false, loading: 0 },
+
+        openHub: function () {
+            const h = this.hub;
+            if ((h.tab === 'favorites' || h.tab === 'mine') && !MP.user) h.tab = 'popular';
+            const tabs = [['popular', T('Beliebt')], ['new', T('Neu')], ['played', T('Meistgespielt')],
+                ['favorites', '★ ' + T('Favoriten'), true], ['mine', T('Meine'), true]];
             modal('🎯 ' + T('Challenges'), `<div id="sc-box">
                 <p class="sub">${T('Eine Challenge ist eine Spielsituation mit einem Ziel: du spielst ein Reich, die KI alle anderen. Machen kannst du eine in jeder Wiederholung (🎯 in der Leiste unten).')}</p>
                 <form class="sc-code" id="sc-code-form" onsubmit="SCENARIO.openCode(this.code.value); return false">
                   <input name="code" id="sc-code" maxlength="8" autocomplete="off" placeholder="${esc(T('Code, z. B. K7QX2M'))}" aria-label="${esc(T('Challenge-Code'))}">
                   <button class="btn" type="submit">${T('Öffnen')}</button></form>
-                <h4 class="mpa-h">${T('Meine Challenges')}</h4>
-                <div id="sc-mine"><p class="sub">${MP.user ? T('Lade...') : T('Eigene Challenges gibt es nur mit Anmeldung.')}</p></div></div>`);
+                <div class="mph-tabs sc-tabs" role="tablist">${tabs.filter(t => !t[2] || MP.user).map(([k, label]) =>
+                    `<button class="mph-tab sc-tab" role="tab" data-tab="${k}" onclick="SCENARIO.hubTab('${k}')">${esc(label)}</button>`).join('')}</div>
+                <div class="sc-bar" id="sc-bar">
+                  <input type="search" id="sc-q" maxlength="40" autocomplete="off" placeholder="${esc(T('Challenge oder Autor suchen'))}" value="${esc(h.q)}">
+                  <select id="sc-goal-filter" aria-label="${esc(T('Ziel'))}" onchange="SCENARIO.hub.goal = this.value; SCENARIO.hubLoad(true)">
+                    <option value="">${T('Alle Ziele')}</option>
+                    ${['win', 'winBy', 'survive', 'points'].map(k => `<option value="${k}"${h.goal === k ? ' selected' : ''}>${esc(this.goalKind(k))}</option>`).join('')}
+                  </select></div>
+                <div id="sc-list"></div>
+                <button class="btn ghost wide" id="sc-more" hidden onclick="SCENARIO.hubLoad(false)">${T('Mehr laden')}</button></div>`);
             wide();
-            if (!MP.user) return;
+            let timer = null;
+            $('sc-q').oninput = () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => { h.q = ($('sc-q') || {}).value.trim(); this.hubLoad(true); }, 300);
+            };
+            this.hubLoad(true);
+        },
+
+        hubTab: function (tab) {
+            this.hub.tab = tab;
+            this.hubLoad(true);
+        },
+
+        /** The goal types for the filter. */
+        goalKind: k => ({ win: T('Gewinnen'), winBy: T('Gewinnen innerhalb von N Runden'), survive: T('N Runden überleben'), points: T('X Punkte innerhalb von N Runden') })[k],
+
+        hubLoad: async function (reset) {
+            const h = this.hub;
+            if (reset) { h.page = 0; h.list = []; }
+            document.querySelectorAll('#sc-box .sc-tab').forEach(b => { b.classList.toggle('on', b.dataset.tab === h.tab); b.setAttribute('aria-selected', String(b.dataset.tab === h.tab)); });
+            const mine = h.tab === 'mine';
+            if ($('sc-bar')) $('sc-bar').hidden = mine;
+            const ticket = ++h.loading;
+            if (reset && $('sc-list')) $('sc-list').innerHTML = `<p class="sub">${T('Lade...')}</p>`;
             let d;
-            try { d = await api(''); } catch (e) { return fail('sc-mine', e); }
-            const box = $('sc-mine');
+            try {
+                if (mine) d = await api('');
+                else {
+                    const only = h.tab === 'favorites' ? 'favorites' : '';
+                    const params = new URLSearchParams({ sort: only ? 'new' : h.tab, page: h.page });
+                    if (only) params.set('only', only);
+                    if (h.q) params.set('q', h.q);
+                    if (h.goal) params.set('goal', h.goal);
+                    d = await api('/browse?' + params);
+                }
+            } catch (e) {
+                if (ticket === h.loading) fail('sc-list', e);
+                return;
+            }
+            if (ticket !== h.loading || !$('sc-list')) return;          // a newer search is on its way
+            h.list = h.list.concat(d.scenarios);
+            h.more = !mine && d.more;
+            h.page++;
+            h.max = d.max;
+            this.hubRender();
+        },
+
+        hubRender: function () {
+            const h = this.hub, box = $('sc-list');
             if (!box) return;
-            box.innerHTML = d.scenarios.length ? `<ul class="sc-list">${d.scenarios.map(s => `<li>
-                <a href="#" data-id="${esc(s.id)}" onclick="SCENARIO.open(this.dataset.id); return false"><b>${esc(s.name)}</b></a>
-                <span class="sub">${esc(this.goalText(s.goal))} · ${esc(civName(s.civ))} · ${esc(T('Runde %s', s.round))}${s.code ? ' · ' + esc(T('Code %s', s.code)) : ''}</span></li>`).join('')}</ul>
-                <p class="sub">${esc(T('%s von %s', d.scenarios.length, d.max))}</p>`
-                : `<p class="sub mph-empty">${T('Du hast noch keine Challenge gemacht.')}</p>`;
+            const mine = h.tab === 'mine';
+            const empty = mine ? T('Du hast noch keine Challenge gemacht.')
+                : h.tab === 'favorites' ? T('Noch keine Favoriten. Tippe bei einer Challenge auf ★.')
+                    : h.q || h.goal ? T('Keine Challenge gefunden.') : T('Noch keine veröffentlichten Challenges.');
+            box.innerHTML = h.list.length ? `<ul class="sc-list">${h.list.map((s, i) => `<li>
+                <div class="sc-li-head"><a href="#" class="sc-open" data-id="${esc(s.id)}" onclick="SCENARIO.open(this.dataset.id); return false"><b>${esc(s.name)}</b></a>
+                  ${!mine && MP.user ? `<button class="icon-btn sc-fav${s.fav ? ' on' : ''}" data-i="${i}" onclick="SCENARIO.toggleFav(SCENARIO.hub.list[this.dataset.i])" aria-pressed="${s.fav}" title="${esc(T('Favorit'))}">${s.fav ? '★' : '☆'}</button>` : ''}</div>
+                <span class="sub">${esc(this.goalText(s.goal))} · ${esc(civName(s.civ))} · ${esc(T('Runde %s', s.round))}${mine
+                    ? (s.code ? ' · ' + esc(T('Code %s', s.code)) : ' · ' + esc(T('nicht veröffentlicht')))
+                    : (s.author ? ' · ' + esc(T('von %s', s.author)) : '')}</span>
+                ${mine ? '' : `<span class="sub sc-stats"><span title="${esc(T('Favoriten'))}">★ ${esc(s.favorites)}</span> <span title="${esc(T('Gespielt'))}">▶ ${esc(s.plays)}</span></span>`}</li>`).join('')}</ul>
+                ${mine ? `<p class="sub">${esc(T('%s von %s', h.list.length, h.max))}</p>` : ''}`
+                : `<p class="sub mph-empty">${empty}</p>`;
+            if ($('sc-more')) $('sc-more').hidden = !h.more;
+        },
+
+        /** Mark or unmark a published challenge as a favourite – from the list or its dialog. */
+        toggleFav: async function (s) {
+            if (!s) return;
+            if (!MP.user) return toast(T('Melde dich an, um Favoriten zu speichern.'));
+            const on = !s.fav;
+            let r;
+            try { r = await api('/' + encodeURIComponent(s.id) + '/favorite', 'POST', { on }); } catch (e) { return toast(e.message); }
+            for (const x of this.hub.list.filter(x => x.id === s.id).concat(s)) Object.assign(x, { fav: r.fav, favorites: r.favorites });
+            if (!on && this.hub.tab === 'favorites') this.hub.list = this.hub.list.filter(x => x.id !== s.id);
+            if (this.data && this.data.scenario.id === s.id) {
+                Object.assign(this.data.scenario, { favorites: r.favorites });
+                if (this.data.me) this.data.me.fav = r.fav;
+                if ($('sc-name')) return this.show();
+            }
+            this.hubRender();
+        },
+
+        report: async function () {
+            const s = this.data.scenario;
+            const reason = prompt(T('Warum meldest du „%s“? (z. B. beleidigender Name oder Text)', s.name));
+            if (reason === null) return;
+            try {
+                await api('/' + encodeURIComponent(s.id) + '/report', 'POST', { reason });
+                toast(T('Danke – ein Admin sieht sich die Challenge an.'));
+            } catch (e) { toast(e.message); }
+        },
+
+        /** Admin: out of the browser – the challenge stays with its author, its code stops working. */
+        unlist: async function () {
+            const s = this.data.scenario;
+            if (!confirm(T('„%s“ aus dem Browser entfernen? Die Challenge bleibt bei %s, ihr Code funktioniert nicht mehr.', s.name, s.author || '?'))) return;
+            try {
+                await MPUtil.api(`${MP.serverUrl}/api/admin/scenarios/${encodeURIComponent(s.id)}/unpublish`, { method: 'POST' });
+            } catch (e) { return toast(e.message); }
+            this.hub.list = this.hub.list.filter(x => x.id !== s.id);
+            toast(T('Entfernt'));
+            this.openHub();
         },
 
         openCode: async function (code) {
@@ -98,6 +206,7 @@
               <h3 class="sc-name" id="sc-name">${esc(s.name)}</h3>
               ${s.author ? `<p class="sub">${esc(T('von %s', s.author))}${s.plays ? ' · ' + esc(T('%s-mal gespielt', s.plays)) : ''}</p>` : ''}
               ${s.description ? `<p class="sc-desc">${esc(s.description)}</p>` : ''}
+              ${this.socialHtml(d)}
               <p class="sc-goal" id="sc-goal">🎯 ${esc(this.goalText(s.goal))}</p>
               <table class="ch-setup">
                 ${row(T('Start'), esc(T('Runde %s', s.round)))}
@@ -116,6 +225,19 @@
                   <td><a href="#" class="hcp-link" data-profile="${esc(r.userId)}">${esc(r.username)}</a></td>
                   <td>${r.won ? '✓ ' + esc(T('Geschafft')) : '–'}</td><td class="rk-num">${esc(r.rounds)}</td><td class="rk-num">${esc(r.points)}</td></tr>`).join('')}
               </tbody></table>` : `<p class="sub mph-empty">${T('Noch hat niemand diese Challenge beendet.')}</p>`}`;
+        },
+
+        /** ★ favourite, ⚑ report and – for admins – out of the browser: only for a published challenge. */
+        socialHtml: function (d) {
+            const s = d.scenario, me = d.me;
+            if (!s.code) return '';
+            const parts = [];
+            parts.push(me
+                ? `<button class="btn small ghost sc-fav${me.fav ? ' on' : ''}" id="sc-fav" aria-pressed="${!!me.fav}" onclick="SCENARIO.toggleFav(Object.assign(SCENARIO.data.scenario, { fav: SCENARIO.data.me.fav }))">${me.fav ? '★' : '☆'} ${esc(s.favorites === 1 ? T('1 Favorit') : T('%s Favoriten', s.favorites || 0))}</button>`
+                : `<span class="sub">★ ${esc(s.favorites === 1 ? T('1 Favorit') : T('%s Favoriten', s.favorites || 0))}</span>`);
+            if (me && !me.own) parts.push(`<button class="btn small ghost" id="sc-report" onclick="SCENARIO.report()">⚑ ${T('Melden')}</button>`);
+            if (d.moderator && !(me && me.own)) parts.push(`<button class="btn small error" id="sc-unlist" onclick="SCENARIO.unlist()">${T('Aus dem Browser entfernen')}</button>`);
+            return `<div class="sc-social">${parts.join(' ')}</div>`;
         },
 
         meHtml: function (d) {
@@ -268,6 +390,18 @@
         .sc-code .btn { flex:0 0 auto; width:auto; margin:0; }
         .sc-list { list-style:none; padding:0; margin:0; }
         .sc-list li { padding:6px 0; border-bottom:1px solid rgba(127,127,127,.2); display:flex; flex-direction:column; gap:2px; }
+        .sc-li-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+        .sc-fav { font-size:18px; line-height:1; color:#c9a227; background:none; border:0; cursor:pointer; padding:2px 4px; }
+        .btn.sc-fav { font-size:13px; width:auto; }
+        .sc-fav.on { color:#e0b400; }
+        .sc-stats span { margin-right:8px; }
+        .sc-tabs { margin:10px 0 6px; }
+        .sc-bar { display:flex; gap:8px; margin:0 0 8px; }
+        .sc-bar[hidden] { display:none; }
+        .sc-bar input { flex:1; font:inherit; min-width:0; }
+        .sc-bar select { flex:0 0 auto; font:inherit; max-width:45%; }
+        .sc-social { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:4px 0; }
+        .sc-social .btn { width:auto; margin:0; }
         .sc-name { margin:0 0 2px; }
         .sc-desc { margin:6px 0; white-space:pre-wrap; }
         .sc-goal { font-weight:600; font-size:16px; margin:8px 0; }
