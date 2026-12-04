@@ -154,6 +154,48 @@ async function playOut(user, id, maxMs = 120000) {
     ok((await S_.adminUnpublish({ username: 'test-admin' }, sc1)).ok && !ids(await S_.browse(null, { q: A.username })).length
         && code(await S_.info(B, sc1)) === 'scenario_not_found' && (await S_.info(A, sc1)).scenario, 'admin: out of the browser, still the author\'s');
 
+    // ── editor (PR 3): changes to the turn, checked on the server ──
+    const Edit = require('./client/scenario-edit');
+    const lib = S_.engineLib(doc.version);
+    const F = frames[turn];
+    const cap = F.cities.find(c => c.owner === seat && c.cap);
+    const try1 = e => Edit.applyOne(JSON.parse(JSON.stringify(F)), e, lib);
+    let site = null;
+    for (let r = 0; r < F.map.rows.length && !site; r++)
+        for (let c = 0; c < F.map.rows[r].length && !site; c++) if (!try1({ t: 'city', r, c, owner: seat, pop: 4 })) site = [r, c];
+    let sea = null;
+    for (let r = 0; r < F.map.rows.length && !sea; r++) { const c = [...F.map.rows[r]].indexOf('M'); if (c >= 0) sea = [r, c]; }
+    const other = F.players.findIndex((p, i) => i !== seat && p.kind !== 'barbar' && !p.dead);
+    const tech = lib.TECHS.find(t => t.age === 1 && !F.players[seat].techs[t.k] && (!lib.techActive || lib.techActive(F, t)));
+    const ed = edits => S_.create(A, { ...base, name: 'Bearbeitet', goal: { type: 'survive', rounds: 1 }, edits });
+    ok(code(await ed('x')) === 'scenario_bad_edit' && code(await ed([{ t: 'nope' }])) === 'scenario_bad_edit'
+        && code(await ed(Array(301).fill({ t: 'armyDel', id: -1 }))) === 'scenario_edit_too_many', 'editor: no list, an unknown change, too many');
+    ok(code(await ed([{ t: 'cityDel', id: cap.id }])) === 'scenario_edit_capital' && code(await ed([{ t: 'cityOwner', id: cap.id, owner: other }])) === 'scenario_edit_capital', 'editor: capitals stay');
+    ok(!sea || code(await ed([{ t: 'city', r: sea[0], c: sea[1], owner: seat, pop: 1 }])) === 'scenario_edit_site', 'editor: no city on the sea', sea);
+    ok(code(await ed([{ t: 'res', owner: other, sci: 1, food: 1, coins: 1 }])) === 'scenario_edit_res_turn', 'editor: stock only for the empire whose turn it is');
+    ok(code(await ed([{ t: 'tech', owner: seat, k: 'singularitaet', on: true }])) === 'scenario_bad_edit', 'editor: not the Singularity');
+    ok(site, 'editor: a free site for a city', site);
+    const cityId = F.nextId, armyId = F.nextId + 1;
+    const list = [
+        { t: 'city', r: site[0], c: site[1], owner: seat, pop: 4 },
+        { t: 'army', r: site[0], c: site[1], owner: seat },
+        { t: 'cityPop', id: cityId, pop: 6 },
+        { t: 'tech', owner: seat, k: tech.k, on: true },
+        { t: 'res', owner: seat, sci: 50, food: 40, coins: 30 },
+    ];
+    ok(code(await ed([list[0], { t: 'city', r: site[0], c: site[1] + 1, owner: seat, pop: 1 }])) === 'scenario_edit_city_near'
+        || code(await ed([list[0], { t: 'city', r: site[0], c: site[1] + 1, owner: seat, pop: 1 }])) === 'scenario_edit_site', 'editor: no city next to another');
+    const edited = await ed(list);
+    ok(edited.scenario && edited.scenario.edits === list.length, 'editor: saved, the changes counted', JSON.stringify(edited).slice(0, 300));
+    if (edited.scenario) {
+        const er = await Scenario.findByPk(edited.scenario.id), es = er.state, me = es.players[seat];
+        const city = es.cities.find(c => c.id === cityId), army = es.armies.find(a => a.id === armyId);
+        ok(city && city.owner === seat && city.pop === 6 && army && army.r === site[0] && army.c === site[1] && army.mp > 0, 'editor: the city and the army, ready to move', JSON.stringify({ city, army }));
+        ok(me.techs[tech.k] && me.res.sci === 50 && me.res.food === 40 && me.res.coins === 30, 'editor: the technology and the stock', tech.k);
+        ok(es.seed === undefined && es.fixedDice === undefined && !es.log.length && es.nextId === F.nextId + 2 && er.edits === list.length, 'editor: no dice, no log, ids go on');
+        await S_.remove(A, edited.scenario.id);
+    }
+
     // ── accounts ──
     await S_.mergeUser(B.id, { id: A.id, username: A.username });
     ok(await ScenarioResult.count({ where: { userId: B.id } }) === 0 && await ScenarioResult.count({ where: { userId: A.id } }) >= 3, 'merge: the attempts move over');

@@ -5,6 +5,7 @@ const { DataTypes } = require('sequelize');
  * cleaned (no names, no log, no dice), the empire the challenger plays (`seat`, its index in
  * state.players), the goal ({ type: 'win' | 'winBy' | 'survive' | 'points', rounds, points }),
  * the KI level of the other empires and the secret fixed dice (`seed`, the same in every attempt).
+ * The author may change the turn first (the editor, client/scenario-edit.js); `edits` counts it.
  * `version`: the engine the state comes from (the replay's).
  *
  * Publishing gives it a 6-character `code`, as maps get one (maps/service.js); unpublishing sets
@@ -27,6 +28,8 @@ module.exports = (sequelize) => sequelize.define('Scenario', {
     publishedAt: { type: DataTypes.DATE, allowNull: true },
     // players who marked it as a favourite (ScenarioFavorite)
     favorites: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+    // changes the author made in the editor before saving (client/scenario-edit.js)
+    edits: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     // attempts started by others than the owner
     plays: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
 }, {

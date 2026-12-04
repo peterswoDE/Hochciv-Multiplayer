@@ -175,8 +175,44 @@ function unit() {
         await pa.fill('#sc-rounds', '3');
         await pa.fill('#sc-title', 'Durchhalten');
         await pa.fill('#sc-description', 'Drei Runden.');
+
+        // ── the editor: change the turn first (PR 3) ──
+        await pa.click('#sc-edit-btn');
+        await pa.waitForSelector('#sc-ed-bar:not([hidden])');
+        ok(await pa.evaluate(() => getComputedStyle(document.getElementById('mp-replay-bar')).display === 'none'), 'editor: its bar instead of the replay bar');
+        const tap = (r, c) => pa.evaluate(([r, c]) => document.querySelector(`#map [data-r="${r}"][data-c="${c}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })), [r, c]);
+        const capT = await pa.evaluate(() => { const c = S.cities.find(x => x.owner === S.cur && x.cap); return { r: c.r, c: c.c, id: c.id, pop: c.pop }; });
+        await tap(capT.r, capT.c);
+        await pa.waitForSelector('#sc-ed-pop');
+        ok(!(await pa.$('#sc-ed-city-del')) && !(await pa.$('#sc-ed-city-owner')), 'editor: a capital is neither removed nor given away');
+        await pa.fill('#sc-ed-pop', String(capT.pop + 3));
+        await pa.click('#sc-ed-pop-btn');
+        const n1 = await pa.evaluate(id => ({ n: SCENARIO.ed.edits.length, pop: S.cities.find(x => x.id === id).pop, label: document.getElementById('sc-ed-n').textContent }), capT.id);
+        ok(n1.n === 1 && n1.pop === capT.pop + 3 && /1 Änderungen/.test(n1.label), 'editor: the population changes on the map', JSON.stringify(n1));
+        // a city right next to the capital: refused, nothing added
+        const next = await pa.evaluate(cap => { const n = neighbors(cap.r, cap.c).find(([r, c]) => !S.armies.some(a => a.r === r && a.c === c)); return n; }, capT);
+        await tap(next[0], next[1]);
+        await pa.waitForSelector('#sc-ed-city-add');
+        await pa.click('#sc-ed-city-add');
+        ok(await pa.evaluate(() => SCENARIO.ed.edits.length) === 1, 'editor: a city next to the capital is refused');
+        await pa.evaluate(() => closeModal());
+        await pa.click('#sc-ed-undo');
+        ok(await pa.evaluate(id => SCENARIO.ed.edits.length === 0 && S.cities.find(x => x.id === id).pop, capT.id) === capT.pop, 'editor: undo');
+        await tap(capT.r, capT.c);
+        await pa.waitForSelector('#sc-ed-pop');
+        await pa.fill('#sc-ed-pop', String(capT.pop + 3));
+        await pa.click('#sc-ed-pop-btn');
+        await pa.click('#sc-ed-empires');
+        await pa.waitForSelector('#sc-ed-emp-ok');
+        const techK = await pa.evaluate(() => { const cb = [...document.querySelectorAll('.sc-ed-techs input[data-tech]')].find(x => !x.checked); cb.checked = true; return cb.dataset.tech; });
+        await pa.click('#sc-ed-emp-ok');
+        ok(await pa.evaluate(k => SCENARIO.ed.edits.length === 2 && !!S.players[S.cur].techs[k], techK), 'editor: a technology given', techK);
+        await pa.click('#sc-ed-done');
+        await pa.waitForSelector('#sc-save');
+        ok(await pa.inputValue('#sc-title') === 'Durchhalten' && /2 Änderungen/.test(await pa.textContent('#sc-edit-btn')), 'editor: back to the save dialog, the form kept');
         await pa.click('#sc-save-btn');
         await pa.waitForSelector('#sc-name', { timeout: 10000 });
+        ok(/bearbeitet \(2 Änderungen\)/.test(await pa.textContent('#sc-box')), 'challenge dialog: says it is edited');
         const box = await pa.textContent('#sc-box');
         ok(/Durchhalten/.test(box) && /Überlebe 3 Runden/.test(box) && /Runde \d+/.test(box) && /#sc-publish|Veröffentlichen/.test(box), 'challenge dialog: name, goal, round, publish', box.replace(/\s+/g, ' ').slice(0, 200));
         await pa.click('#sc-publish');
@@ -196,6 +232,7 @@ function unit() {
         await pb.waitForFunction(() => typeof ASYNC !== 'undefined' && ASYNC.view && ASYNC.view.config && ASYNC.view.config.scenario, null, { timeout: 20000 });
         const v = await pb.evaluate(() => ({ sc: ASYNC.view.config.scenario, fixed: 'fixedDice' in ASYNC.view.config, seed: S && S.seed, dice: S && S.fixedDice }));
         ok(v.sc.id === scId && !v.fixed && v.seed === undefined && v.dice === undefined, 'B: in the attempt, no dice on the page', JSON.stringify(v));
+        ok(await pb.evaluate(([id, pop, k]) => S.cities.find(x => x.id === id).pop === pop && !!S.players[ASYNC.view.config.scenario.idx].techs[k], [capT.id, capT.pop + 3, techK]), 'B: the attempt starts from the edited turn');
         await pb.evaluate(() => { if (typeof closeModal === 'function') closeModal(); MP.leaveToMenu && MP.leaveToMenu(); });
         await pb.goto(BASE + '/');
         await pb.waitForFunction(() => typeof SCENARIO !== 'undefined' && MP.user);

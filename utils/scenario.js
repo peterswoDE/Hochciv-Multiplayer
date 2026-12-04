@@ -14,6 +14,10 @@
  * (ScenarioFavorite, counted in Scenario.favorites) and report challenges (utils/reports.js, kind
  * 'scenario'); an admin takes one out of the browser by unpublishing it (adminUnpublish).
  *
+ * Editor: before saving, the author may change the turn – cities, armies, technologies and the
+ * stock of the empire whose turn it is (client/scenario-edit.js, shared with the browser). The
+ * client sends the changes, never a state; create() applies them with the replay's engine.
+ *
  * Fair play: the state is cleaned (names, log and dice gone), and every attempt gets the same
  * fixed dice (the challenge's secret `seed`, S.fixedDice) – which techs become available and the
  * event of every round fall the same however it is played; battles still depend on the play.
@@ -32,6 +36,7 @@ const { sequelize, Scenario, ScenarioResult, ScenarioFavorite, User, Replay: Rep
 const engine = require('../engine-adapter');
 const Replay = require('./replay');
 const Goal = require('../game-core/scenario');
+const Edit = require('../client/scenario-edit');
 const profanity = require('./profanity');
 const terms = require('./terms');
 const { fail } = require('./errors');
@@ -53,7 +58,18 @@ function normalizeCode(code) {
 const kiLevels = () => (engine.engineConst('KI_LEVELS') || [{ k: 'leicht' }, { k: 'mittel' }, { k: 'schwer' }]).map(l => l.k);
 /** The server can play states of this engine version: the current one or one it still keeps. */
 const versionOk = v => v === engine.version() || engine.OLD_VERSIONS.includes(v);
-const engineOf = v => (engine.OLD_VERSIONS.includes(v) ? engine.forVersion(v) : engine).getEngine();
+const adapterOf = v => (engine.OLD_VERSIONS.includes(v) ? engine.forVersion(v) : engine);
+const engineOf = v => adapterOf(v).getEngine();
+/** The engine rules the editor needs (client/scenario-edit.js), of the replay's version. */
+function engineLib(v) {
+    const a = adapterOf(v), E = a.getEngine(), fn = k => (typeof E[k] === 'function' ? E[k] : a.engineConst(k));
+    const lib = { TERRAIN: a.engineConst('TERRAIN'), TECHS: a.engineConst('TECHS') };
+    for (const k of ['techActive', 'techFeld', 'hexDistance', 'foreignClaimNear', 'claimsApart', 'moveAllowance', 'isVenice', 'rollAgesUpTo', 'popFoodCost']) {
+        const f = fn(k);
+        if (typeof f === 'function') lib[k] = f;
+    }
+    return lib;
+}
 const scoreOf = (v, S, i) => { try { return (engineOf(v).victoryScore(S, i) || {}).total || 0; } catch (_) { return 0; } };
 const oneLine = (s, max) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max + 1);
 
@@ -63,6 +79,7 @@ function entry(row, author) {
     return {
         id: row.id, name: row.name, description: row.description, goal: row.goal, kiLevel: row.kiLevel,
         code: row.code || null, publishedAt: row.publishedAt || null, plays: row.plays, favorites: row.favorites || 0, createdAt: row.createdAt,
+        edits: row.edits || 0,
         author: author === undefined ? undefined : author, version: row.version,
         round: S.round, civ: me.civ, ability: me.ability || 'basis', roman: me.roman || null, color: me.color || null,
         players: S.players.map((p, i) => ({ civ: p.civ, kind: i === row.seat ? 'human' : p.kind, roman: p.roman || null, color: p.color || null, dead: !!p.dead, me: i === row.seat }))
@@ -95,7 +112,8 @@ async function own(user, id) {
 
 /**
  * A new challenge from turn `turn` (0-based, the replay's frame) of the match `gameId`:
- * { gameId, turn, seat (state index), name, description, goal, kiLevel }.
+ * { gameId, turn, seat (state index), name, description, goal, kiLevel, edits? }. `edits`: the
+ * changes of the editor (client/scenario-edit.js), applied in order to the turn.
  */
 async function create(user, body) {
     if (user.accountType === 'bot') return fail('scenario_no_bots');
@@ -116,16 +134,32 @@ async function create(user, body) {
     if (!doc) return fail('no_replay');
     if (!versionOk(doc.version)) return fail('scenario_old_version');
     const frame = (doc.frames || [])[turn];
-    const err = Goal.seatError(frame, seat);
+    let err = Goal.seatError(frame, seat);
     if (err) return fail(err);
     const state = Goal.cleanState(frame, seat, b.kiLevel);
+    const seed = crypto.randomBytes(4).readUInt32BE(0) & 0x7fffffff;
+    const edits = Array.isArray(b.edits) ? b.edits : [];
+    if (b.edits != null && !Array.isArray(b.edits)) return fail('scenario_bad_edit');
+    if (edits.length) {
+        // new techs open their next ages with the challenge's dice – as in every attempt
+        Object.assign(state, { seed, fixedDice: seed });
+        let res;
+        try { res = Edit.apply(state, edits, engineLib(doc.version)); } catch (_) { res = null; }
+        delete state.seed;
+        delete state.fixedDice;
+        state.log = [];
+        if (!res) return fail('scenario_bad_edit');
+        if (res.error) return fail(res.error, ...(res.args || []));
+        err = Goal.seatError(state, seat);
+        if (err) return fail(err);
+    }
     if (goal.type === 'points') {
         const have = scoreOf(doc.version, state, seat);
         if (goal.points <= have) return fail('scenario_points_reached', have);
     }
     const row = await Scenario.create({
         ownerId: user.id, name, description, version: doc.version, state, seat, goal, kiLevel: b.kiLevel,
-        seed: crypto.randomBytes(4).readUInt32BE(0) & 0x7fffffff, sourceGameId: b.gameId, sourceTurn: turn,
+        seed, sourceGameId: b.gameId, sourceTurn: turn, edits: edits.length,
     });
     return { scenario: entry(row, user.username) };
 }
@@ -386,5 +420,5 @@ async function mergeUser(fromId, into, transaction) {
 module.exports = {
     create, list, remove, publish, unpublish, info, byCode, start, recordResult, removeUser, mergeUser,
     browse, setFavorite, forReport, adminUnpublish,
-    normalizeCode, MAX_SCENARIOS, NAME_MAX, DESCRIPTION_MAX,
+    normalizeCode, engineLib, MAX_SCENARIOS, NAME_MAX, DESCRIPTION_MAX,
 };
