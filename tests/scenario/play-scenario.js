@@ -127,9 +127,37 @@ async function playOut(user, id, maxMs = 120000) {
     ok(unp.scenario && unp.scenario.code === null && code(await S_.info(B, sc2)) === 'scenario_not_found', 'unpublish: gone for others');
     ok(code(await S_.remove(B, sc1)) === 'scenario_not_found', 'delete: only the author');
 
+    // ── browser, favourites, reports (PR 2) ──
+    const ids = r => (r.scenarios || []).map(s => s.id);
+    const byA = await S_.browse(null, { q: A.username });
+    ok(ids(byA).join() === sc1 && byA.scenarios[0].author === A.username && !('seed' in byA.scenarios[0]) && !('state' in byA.scenarios[0]) && byA.moderator === false,
+        'browse: published only, found by the author, no state or dice', JSON.stringify(ids(byA)));
+    ok(ids(await S_.browse(null, { q: 'Test-Chall' })).includes(sc1) && !ids(await S_.browse(null, { q: 'Blitzsieg' })).includes(sc2), 'browse: by name; unpublished ones not');
+    ok(ids(await S_.browse(null, { q: A.username, goal: 'survive' })).join() === sc1 && !ids(await S_.browse(null, { q: A.username, goal: 'winBy' })).length, 'browse: the goal filter');
+    ok(code(await S_.browse(null, { only: 'favorites' })) === 'scenario_login_needed', 'browse: favourites need a login');
+    const f1 = await S_.setFavorite(B, sc1, true), f2 = await S_.setFavorite(B, sc1, true);
+    ok(f1.fav && f1.favorites === 1 && f2.favorites === 1, 'favourite: counted once', JSON.stringify([f1, f2]));
+    await S_.setFavorite(A, sc1, true);
+    ok(ids(await S_.browse(B, { only: 'favorites' })).includes(sc1) && (await S_.browse(B, { q: A.username })).scenarios[0].fav === true, 'favourite: in B\'s favourites, flagged');
+    ok(code(await S_.setFavorite(B, sc2, true)) === 'scenario_unpublished', 'favourite: not of an unpublished challenge');
+    const infoF = await S_.info(B, sc1);
+    ok(infoF.me.fav === true && infoF.scenario.favorites === 2, 'info: the favourite and the count', JSON.stringify([infoF.me.fav, infoF.scenario.favorites]));
+    const reports = require('./utils/reports');
+    const { Report } = require('./models');
+    const rep = await reports.reportScenario({ scenario: await S_.forReport(sc1), reporter: B, reason: 'Test' });
+    ok(rep.ok, 'report: B reports the challenge', JSON.stringify(rep));
+    ok(code(await reports.reportScenario({ scenario: await S_.forReport(sc1), reporter: B, reason: 'again' })) === 'scenario_reported'
+        && code(await reports.reportScenario({ scenario: await S_.forReport(sc1), reporter: A, reason: '' })) === 'cannot_report_own_scenario'
+        && code(await reports.reportScenario({ scenario: await S_.forReport(sc2), reporter: B, reason: '' })) === 'scenario_unpublished', 'report: once, not one\'s own, not unpublished');
+    const rrow = await Report.findOne({ where: { kind: 'scenario', sourceId: sc1, reporterId: B.id } });
+    ok(rrow && rrow.reportedId === A.id && rrow.message.code === pub.scenario.code && rrow.context.goal.type === 'survive' && rrow.reason === 'Test', 'report: stored with name, code and goal');
+    ok((await S_.adminUnpublish({ username: 'test-admin' }, sc1)).ok && !ids(await S_.browse(null, { q: A.username })).length
+        && code(await S_.info(B, sc1)) === 'scenario_not_found' && (await S_.info(A, sc1)).scenario, 'admin: out of the browser, still the author\'s');
+
     // ── accounts ──
     await S_.mergeUser(B.id, { id: A.id, username: A.username });
     ok(await ScenarioResult.count({ where: { userId: B.id } }) === 0 && await ScenarioResult.count({ where: { userId: A.id } }) >= 3, 'merge: the attempts move over');
+    ok((await Scenario.findByPk(sc1)).favorites === 1 && await require('./models').ScenarioFavorite.count({ where: { scenarioId: sc1 } }) === 1, 'merge: a favourite both had counts once');
     await S_.removeUser(A.id);
     ok(await Scenario.count({ where: { id: [sc1, sc2] } }) === 0 && await ScenarioResult.count({ where: { scenarioId: [sc1, sc2] } }) === 0, 'delete account: the challenges go with their attempts');
 

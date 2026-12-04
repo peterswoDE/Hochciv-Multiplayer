@@ -25,6 +25,8 @@ module.exports = (sequelize) => sequelize.define('Scenario', {
     sourceTurn: { type: DataTypes.INTEGER, allowNull: true },
     code: { type: DataTypes.STRING(6), allowNull: true },
     publishedAt: { type: DataTypes.DATE, allowNull: true },
+    // players who marked it as a favourite (ScenarioFavorite)
+    favorites: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
     // attempts started by others than the owner
     plays: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
 }, {
