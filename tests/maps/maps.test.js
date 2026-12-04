@@ -211,6 +211,7 @@ async function run(browser, [ua, ub, uc]) {
     await b.click('#mb-grid .mb-use');
     await b.waitForFunction(tag => MP.gameConfig.customMap && MP.gameConfig.customMap.name === 'Alpha ' + tag, TAG);
     ok(!(await b.isVisible('#mb')), 'lobby: "Wählen" takes the map and closes the browser');
+    await b.evaluate(() => MP.forgetGame());          // else the reload reopens the hosted lobby (#279)
     await b.goto(BASE + '/');
     await b.waitForFunction(() => typeof MAPBROWSER !== 'undefined');
     await b.evaluate(() => MP.fetchUser());
