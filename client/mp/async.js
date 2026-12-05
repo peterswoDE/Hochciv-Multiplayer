@@ -466,6 +466,8 @@ const ASYNC = {
         try {
             const g = await this.api('/code/' + encodeURIComponent(code));
             if (g.mySlot != null) return this.open(g.id);
+            // a full public game that runs or has ended: the code opens it to watch, as "Zuschauen" in the list
+            if (!g.freeSeats.length && g.config && g.config.isPublic && ['playing', 'finished'].includes(g.status)) return this.open(g.id);
             this.showJoin(g.id, code, g);
         } catch (e) { toast(e.message); }
     },
