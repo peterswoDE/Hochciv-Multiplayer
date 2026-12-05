@@ -274,6 +274,16 @@ async function rundenspiel(browser, errors) {
         ok(act.error === 'Du bist nicht in diesem Spiel.', 'Rundenspiel: a spectator\'s action is refused', act.error);
         const chat = await c.evaluate(id => new Promise(r => MP.socket.emit('async:chat', { id, kind: 'text', text: 'hi' }, r)), pub);
         ok(chat.error === 'Nur Mitspieler können schreiben.', 'Rundenspiel: a spectator can\'t write', chat.error);
+        // its code opens it to watch too (it has no free seat to join)
+        const pubCode = sql(`SELECT "joinCode" FROM async_games WHERE id = '${pub}'`);
+        const c2 = await cc.newPage();
+        c2.on('pageerror', e => errors.push(`C2: ${e.message}`));
+        await c2.goto(BASE + '/');
+        await c2.waitForFunction(() => typeof ASYNC !== 'undefined' && typeof MP !== 'undefined');
+        await c2.evaluate(code => ASYNC.joinByCode(code), pubCode);
+        const byCode = await c2.waitForFunction(id => MP.asyncId === id && MP.spectator && document.getElementById('screen-game').classList.contains('show'), pub, { timeout: 20000 }).then(() => true, () => false);
+        ok(byCode, 'Rundenspiel: the code of a full public game opens it to watch', pubCode);
+        await c2.close();
         const closed = await c.evaluate(id => new Promise(r => MP.socket.emit('async:open', { id }, r)), priv);
         ok(closed.error === 'Du spielst in diesem Spiel nicht mit.', 'Rundenspiel: a private game can\'t be watched', closed.error);
         for (const ctx of [ca, cb, cc]) await ctx.close();
