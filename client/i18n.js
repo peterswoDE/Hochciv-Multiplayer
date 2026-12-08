@@ -1942,7 +1942,9 @@
      * like the engine's refusal in rule). Without a code (an older answer): by its text.
      */
     function trError(e, quiet) {
-        const text = e.error != null ? e.error : e.message;
+        // an error the client makes itself by its code ({ code: 'game_ended' }): the German from client/errors.js
+        const text = e.error != null ? e.error : e.message != null ? e.message
+            : e.code && own(DE_ERRORS, e.code) ? fill(DE_ERRORS[e.code], e.args || []) : undefined;
         if (lang() === 'de' || !e.code || !own(ERRORS, e.code)) return tr(text, false, quiet);
         return fill(ERRORS[e.code], (e.args || []).map(a => tr(a, true)));
     }
