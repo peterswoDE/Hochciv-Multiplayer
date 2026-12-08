@@ -286,6 +286,7 @@ Object.assign(MP, {
           <div class="mph-more">
             ${typeof MAPBROWSER !== 'undefined' ? newGame('mph-maps', 'onclick="MAPBROWSER.open()"', '🗺 ' + TX('Karten entdecken'), TX('Karten anderer Spieler ansehen, favorisieren und spielen.')) : ''}
             ${typeof CHALLENGE !== 'undefined' ? newGame('mph-challenge', 'onclick="CHALLENGE.open()"', '📅 ' + TX('Wochen-Challenge'), CHALLENGE.hubText()) : ''}
+            ${typeof SCENARIO !== 'undefined' ? newGame('mph-scenario', 'onclick="SCENARIO.openHub()"', '🎯 ' + TX('Challenges'), SCENARIO.hubText()) : ''}
           </div>
           ${typeof ALERTS !== 'undefined' ? ALERTS.checkboxHtml(TX('Töne bei deinem Zug, neuen Mitspielern, Spielstart und Nachrichten')) : ''}
           <div class="mph-tabs" id="mph-tabs">${tabBtn('running', TX('Laufende Spiele'))}${tabBtn('open', TX('Offene Spiele'))}${typeof FRIENDS !== 'undefined' ? tabBtn('friends', '👥 ' + TX('Freunde')) : ''}</div>

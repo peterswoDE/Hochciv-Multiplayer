@@ -67,6 +67,13 @@ async function save(gameId, version, names, frames) {
     return true;
 }
 
+/** The stored replay of the match `gameId` as its document { v, version, names, frames }, or null. */
+async function load(gameId) {
+    const r = await Replay.findByPk(gameId);
+    if (!r) return null;
+    return JSON.parse((await decompress(r.data)).toString('utf8'));
+}
+
 /** Rundenspiel at its end: its frame rows (plus the final state) → a Replay; the rows go. */
 async function saveAsync(g, gameId, version, names) {
     const rows = await ReplayFrame.findAll({ where: { gameKey: g.id }, order: [['seq', 'ASC']] });
@@ -126,6 +133,6 @@ function startCleanup() {
 }
 
 module.exports = {
-    addLive, addAsync, save, saveAsync, cleanup, startCleanup, turnKey, KEEP_DAYS, BOT_KEEP_DAYS,
+    addLive, addAsync, save, saveAsync, load, cleanup, startCleanup, turnKey, KEEP_DAYS, BOT_KEEP_DAYS,
     renameInReplay, renameInFrames,
 };

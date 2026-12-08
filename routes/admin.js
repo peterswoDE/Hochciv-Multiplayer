@@ -315,6 +315,13 @@ router.post('/maps/:id/unpublish', async (req, res) => {
     res.json(r);
 });
 
+// --- Challenge browser: take a published challenge out (utils/scenario.js), from the browser or a report ---
+router.post('/scenarios/:id/unpublish', async (req, res) => {
+    const r = await require('../utils/scenario').adminUnpublish(req.user, req.params.id);
+    if (r.error) return res.status(400).json(r);
+    res.json(r);
+});
+
 // --- Chat word filter (utils/profanity.js): the admins' own entries ---
 router.get('/words', async (req, res) => {
     res.json({ list: await profanity.list() });

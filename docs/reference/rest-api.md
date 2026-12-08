@@ -162,6 +162,24 @@ Only public data goes out: names, nations, points, MMR – no e-mail, role or ac
 | POST | `/start` | login | `{ week? }`: start an attempt at this week or a past one (a Rundenspiel alone against three KI) → `{ asyncId }`. A running attempt (of any week) is resigned first: one runs at a time |
 | GET | `/compare?week=<YYYY-Www>&game=<match id>` | public | An attempt (`game`; without it one's best of the week) next to the week's best: `best`, `attempt` (leaderboard row with `rank` or null, `civ`, `series`: the challenger's values per round – `s`, `c`, `pop`, `t`, `a`, `w` …), `same` (it is the best one) |
 
+## Challenges made by players – `/api/scenarios`
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/code/:code` | public (20/min) | A published challenge by its code (case, spaces and dashes don't matter): as `GET /:id` |
+| GET | `/:id` | public | A challenge one may see (one's own, or a published one): `scenario` (name, description, goal, KI level, round, the challenger's nation, the empires, events, wonders, author, `code`, `plays`, `source` – the replay turn while it is kept), `list` (top 20: each player's best attempt), `finished`, `playing` and – logged in – `me` (`attempts`, `running: { asyncId }`, `best`, `own`, `fav`), `moderator` |
+| GET | `/` | login | One's own challenges, newest first, and `max` |
+| POST | `/` | login | `{ gameId, turn, seat, goal, kiLevel, name, description, edits? }`: a challenge from frame `turn` (0-based) of the match's replay, playing empire `seat` (state index) → `{ scenario }`. `edits`: the editor's changes to the turn, applied in order (at most 300; the operations in `client/scenario-edit.js`) – the first one the rules refuse fails the request with its code (`scenario_edit_*`, `scenario_bad_edit`). Not from the end of a game, an empire that is out or one without an opponent; a points goal must be above the empire's points; the replay's engine must still be on the server |
+| DELETE | `/:id` | login | Delete one's own challenge with its attempts |
+| POST | `/:id/publish` | login | Give it a 6-character code (terms of use accepted) |
+| POST | `/:id/unpublish` | login | Take the code away: only the author sees it again |
+| POST | `/:id/start` | login | Start an attempt (a Rundenspiel alone against the KI) → `{ asyncId }`; a running attempt at the same challenge is resigned first |
+| GET | `/browse` | public (120/min; `only` needs a login) | Published challenges: `?sort=popular\|new\|played&only=favorites\|mine&q=&goal=win\|winBy\|survive\|points&page=&limit=` (20 a page, at most 50) → `{ scenarios (with author, favorites, plays, fav, own), total, more, moderator }` |
+| POST | `/:id/favorite` | login | `{ on }` mark or unmark a published challenge → `{ fav, favorites }` |
+| POST | `/:id/report` | login | `{ reason }` report a published challenge (not one's own; once while the report is open) |
+
+Admins take a challenge out of the browser with `POST /api/admin/scenarios/:id/unpublish` (it stays with its author, the code stops working).
+
 ## Friends – `/api/friends` (login)
 
 | Method | Path | Purpose |

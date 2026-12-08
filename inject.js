@@ -9,7 +9,7 @@
  *     (client/gamestats.js), the replay viewer (client/replay.js), the matchmaking
  *     (client/matchmaking.js), the sound and tab alerts (client/alerts.js), the friends list
  *     (client/friends.js), the leaderboard (client/ranking.js), the weekly challenge
- *     (client/challenge.js), the end of a game in full screen (client/victory.js), the lobby
+ *     (client/challenge.js), the challenges made by players (client/scenario.js, its editor's rules client/scenario-edit.js), the end of a game in full screen (client/victory.js), the lobby
  *     presets (client/presets.js), pause and "continue as a Rundenspiel" (client/pause.js), the
  *     single-player recorder (client/solo.js), the Discord Activity bridge, the map browser
  *     (client/maps), the mobile layer (client/mobile) and the map effects (client/fx.js),
@@ -74,6 +74,10 @@ const PAUSE = '<script src="/client/pause.js"></script>';
 const PRESETS = '<script src="/client/presets.js"></script>';
 // Weekly challenge (after mp.js)
 const CHALLENGE = '<script src="/client/challenge.js"></script>';
+// Challenges made by players (#144, after mp.js)
+// The challenge editor's rules (#144, shared with the server; before scenario.js)
+const SCENARIO_EDIT = '<script src="/client/scenario-edit.js"></script>';
+const SCENARIO = '<script src="/client/scenario.js"></script>';
 // The end of a game, full screen (after mp.js, whose gameOver() patch plays it)
 const VICTORY = '<script src="/client/victory.js"></script>';
 const ACTIVITY = '<script src="js/activity.js"></script>';
@@ -107,7 +111,7 @@ function patch(html, dir) {
     if (!html.includes(MOBILE_CSS)) html = html.replace('</head>', MOBILE_CSS + '\n</head>');
     // The order the scripts load in. A missing tag goes right after the nearest one before it on
     // the page (or before the nearest one after it), so a partly patched page keeps this order.
-    const ORDER = [SOCKET_IO, UTIL, ERRORS_JS, I18N, LOGTEXT_JS, PROFILE, CONSTANTS, MP, MP_LOBBY, MP_GAME, MP_ASYNC, MP_UI, ALERTS, FRIENDS, RANKING, CHALLENGE, VICTORY, PRESETS, PAUSE, SOLO, SCENES, CHAT, CONSENT, STATS, ENDSCREEN, REPORT, GAMESTATS, REPLAY, MATCH, ACTIVITY, MAPS_JS, MOBILE_JS, FX];
+    const ORDER = [SOCKET_IO, UTIL, ERRORS_JS, I18N, LOGTEXT_JS, PROFILE, CONSTANTS, MP, MP_LOBBY, MP_GAME, MP_ASYNC, MP_UI, ALERTS, FRIENDS, RANKING, CHALLENGE, SCENARIO_EDIT, SCENARIO, VICTORY, PRESETS, PAUSE, SOLO, SCENES, CHAT, CONSENT, STATS, ENDSCREEN, REPORT, GAMESTATS, REPLAY, MATCH, ACTIVITY, MAPS_JS, MOBILE_JS, FX];
     ORDER.forEach((tag, i) => {
         if (html.includes(tag)) return;
         const prev = ORDER.slice(0, i).reverse().find(t => html.includes(t));

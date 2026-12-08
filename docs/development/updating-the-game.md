@@ -57,6 +57,7 @@ Running Rundenspiele are not affected by a new version only if their version is 
 | v112 | #199 | v110, v108, v107 (v109, v106, v100, v98 dropped – no running games) |
 | v113 | #234 | v112, v108, v107 (v110 dropped afterwards – no running games) |
 | v114 | #276 | v113, v112, v108, v107 |
+| v116 | #287 | v114, v113, v112, v108, v107 |
 
 ## Removed maps
 

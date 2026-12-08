@@ -136,6 +136,8 @@ function makeAdmin() {
         // ── logged in: turn-based games ──────────────────────────────────────────────────
         const login = await ctx.request.post(BASE + '/api/auth/login', { data: { username: admin.name, password: PASSWORD } });
         ok(login.status() === 200, 'admin logs in');
+        // the tab would reopen the hosted lobby after the reload (#279): forget it
+        await page.evaluate(() => MP.forgetGame());
         await page.goto(BASE + '/');
         await page.waitForFunction(() => /Logged in as/.test(document.getElementById('mp-main-auth-container').textContent), null, { timeout: 15000 });
         await clean(page, 'main menu, logged in', '#screen-menu');

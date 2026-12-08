@@ -200,7 +200,7 @@ const ASYNC = {
         if (member && g.freeSeats.length) btns.push(`<button class="btn small ghost" onclick="ASYNC.showInvite('${g.id}', '${g.joinCode}')">${TX('Einladen')}</button>`);
         const end = g.status === 'finished' && g.won != null ? (g.won ? ' ended won' : ' ended lost') : '';
         return `<div class="mpa-row${g.yourTurn ? ' turn' : ''}${end}">
-            <div class="mpa-title"><span class="mph-kind">${c.challenge ? '📅 ' + TX('Wochen-Challenge') : TX('Rundenspiel')}</span> <b>${this.mapName(c.mapKey, c)}</b>${joinable ? '' : ` · ${MP.civModeLabel(c)}${c.ranked ? ' · 🔥 ' + TX('Gewertet') : ''}`}${c.isPublic ? ' · ' + TX('öffentlich') : ''} · ${statusText}
+            <div class="mpa-title"><span class="mph-kind">${c.challenge ? '📅 ' + TX('Wochen-Challenge') : c.scenario && typeof SCENARIO !== 'undefined' ? this.esc(SCENARIO.label(c)) : TX('Rundenspiel')}</span> <b>${this.mapName(c.mapKey, c)}</b>${joinable ? '' : ` · ${MP.civModeLabel(c)}${c.ranked ? ' · 🔥 ' + TX('Gewertet') : ''}`}${c.isPublic ? ' · ' + TX('öffentlich') : ''} · ${statusText}
               <small class="mpa-c">${g.engine ? this.esc(g.engine) : ''}${member ? `${g.engine ? ' · ' : ''}${TX('Code')} ${g.joinCode}` : ''}</small></div>
             ${joinable ? MP.traitsHtml(MP.lobbyTraits(g, false)) : ''}
             ${this.seatsHtml(g.seats, g.mySlot)}
@@ -466,6 +466,8 @@ const ASYNC = {
         try {
             const g = await this.api('/code/' + encodeURIComponent(code));
             if (g.mySlot != null) return this.open(g.id);
+            // a full public game that runs or has ended: the code opens it to watch, as "Zuschauen" in the list
+            if (!g.freeSeats.length && g.config && g.config.isPublic && ['playing', 'finished'].includes(g.status)) return this.open(g.id);
             this.showJoin(g.id, code, g);
         } catch (e) { toast(e.message); }
     },
