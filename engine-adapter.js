@@ -7,7 +7,7 @@
  *
  * The game ships with this repository (no download): HochCiv/ is the current version,
  * HochCiv-v114/, HochCiv-v113/, HochCiv-v112/, HochCiv-v108/ and HochCiv-v107/ the versions deployed before it. Every version gets its own sandbox
- * (makeAdapter). Live games and new Rundenspiele use the current one; Rundenspiele that were
+ * (makeAdapter). Live games and new Korrespondenzspiele use the current one; Korrespondenzspiele that were
  * started on an older version keep playing with its rules (forVersion, async/logic.js).
  * This module itself is the adapter of the current version, as before.
  */
@@ -33,7 +33,7 @@ const bySeat = cfg => CivDraft.modesOf(cfg).turnOrder !== 'classic';
 const FILES = ['data.js', 'civs.js', 'i18n.js', 'hex.js', 'tiles.js', 'engine.js', 'expansion.js', 'bots.js', 'ki.js', 'marathon.js', 'anim.js'];
 const OPTIONAL_FILES = new Set(['ki.js', 'marathon.js', 'anim.js']);
 
-/* Older versions stay as long as Rundenspiele started on them are running – remove an entry
+/* Older versions stay as long as Korrespondenzspiele started on them are running – remove an entry
    (and its folder and OLD_VERSIONS in mp.js) once none is left. utils/game-page.js serves
    the folders named here. */
 const GAME_DIRS = {
@@ -45,7 +45,7 @@ const GAME_DIRS = {
     v107: path.resolve(__dirname, 'HochCiv-v107', 'js'),
 };
 const OLD_VERSIONS = Object.keys(GAME_DIRS).filter(v => v !== 'current');
-// Rundenspiele from before the version was recorded were started on v83. Its folder is gone, so
+// Korrespondenzspiele from before the version was recorded were started on v83. Its folder is gone, so
 // this is only their label: forVersion runs them on the current engine.
 const LEGACY_VERSION = 'v83';
 

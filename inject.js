@@ -10,7 +10,7 @@
  *     (client/matchmaking.js), the sound and tab alerts (client/alerts.js), the friends list
  *     (client/friends.js), the leaderboard (client/ranking.js), the weekly challenge
  *     (client/challenge.js), the challenges made by players (client/scenario.js, its editor's rules client/scenario-edit.js), the end of a game in full screen (client/victory.js), the lobby
- *     presets (client/presets.js), pause and "continue as a Rundenspiel" (client/pause.js), the
+ *     presets (client/presets.js), pause and "continue as a Korrespondenzspiel" (client/pause.js), the
  *     single-player recorder (client/solo.js), the Discord Activity bridge, the map browser
  *     (client/maps), the mobile layer (client/mobile) and the map effects (client/fx.js),
  *   • writes a content hash into every script and stylesheet tag (utils/assets.js), so browsers
@@ -68,9 +68,9 @@ const FRIENDS = '<script src="/client/friends.js"></script>';
 const RANKING = '<script src="/client/ranking.js"></script>';
 // Single-player games for the statistics (after mp.js: it follows saveGame / gameOver and the login)
 const SOLO = '<script src="/client/solo.js"></script>';
-// Pause a live game, continue it as a Rundenspiel (after mp.js, which calls it)
+// Pause a live game, continue it as a Korrespondenzspiel (after mp.js, which calls it)
 const PAUSE = '<script src="/client/pause.js"></script>';
-// Lobby presets (after mp.js, whose lobby and Rundenspiel form show them)
+// Lobby presets (after mp.js, whose lobby and Korrespondenzspiel form show them)
 const PRESETS = '<script src="/client/presets.js"></script>';
 // Weekly challenge (after mp.js)
 const CHALLENGE = '<script src="/client/challenge.js"></script>';
