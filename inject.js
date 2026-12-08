@@ -92,6 +92,13 @@ const MOBILE_JS = '<script src="/client/mobile/mobile.js"></script>';
 // client/chat.js and client/mobile/mobile.js.
 const FX = '<script src="/client/fx.js"></script>';
 
+// Game scripts that content blockers (uBlock, Firefox tracking protection) refuse by their name:
+// v115's analysis board is js/analyse.js and js/ui/analyse.js, and "analyse.js" is on their lists.
+// A blocked file stops the game's boot() at anInit(), and no button of the page works. The page
+// loads them under these names; utils/game-page.js serves the game's files there.
+const RENAMED = { 'js/analyse.js': 'js/brett.js', 'js/ui/analyse.js': 'js/ui/brett.js' };
+const ORIGINAL = Object.fromEntries(Object.entries(RENAMED).map(([from, to]) => [to, from]));
+
 // The file behind a url of the page in the game folder `dir` – null for what is not ours
 // (Socket.IO serves its own client)
 function fileOf(url, dir) {
@@ -99,13 +106,14 @@ function fileOf(url, dir) {
     if (url === 'js/mp.js') return MP_FILE;
     if (url.startsWith('/client/')) return path.join(__dirname, url);
     if (url.startsWith('/')) return null;
-    return path.join(dir, url);
+    return path.join(dir, ORIGINAL[url] || url);
 }
 
 /** `html`, the index.html of the game folder `dir`, with the multiplayer scripts and their hashes. */
 function patch(html, dir) {
     // without the hashes of an earlier run, so the tags below are found again
     html = html.replace(/(\s(?:src|href)="[^"?#]+\.(?:js|css))\?v=[^"]*"/g, '$1"');
+    for (const [from, to] of Object.entries(RENAMED)) html = html.split(`src="${from}"`).join(`src="${to}"`);
     html = html.replace(/<script\s+src="https:\/\/cdn\.socket\.io\/[^"]*"\s*><\/script>/g, SOCKET_IO);
     if (!html.includes(MAPS_CSS)) html = html.replace('</head>', MAPS_CSS + '\n</head>');
     if (!html.includes(MOBILE_CSS)) html = html.replace('</head>', MOBILE_CSS + '\n</head>');
@@ -123,4 +131,4 @@ function patch(html, dir) {
     return Assets.versioned(html, url => fileOf(url, dir));
 }
 
-module.exports = { patch, MP_FILE };
+module.exports = { patch, MP_FILE, RENAMED };

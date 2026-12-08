@@ -16,7 +16,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const Assets = require('./assets');
-const { patch, MP_FILE } = require('../inject');
+const { patch, MP_FILE, RENAMED } = require('../inject');
 const { GAME_DIRS, OLD_VERSIONS } = require('../engine-adapter');
 
 // the old versions first – the current game at / comes last
@@ -53,6 +53,16 @@ module.exports = function gamePages(staticOpts) {
             res.set('Cache-Control', Assets.isCurrent(req, MP_FILE) ? Assets.YEAR : 'public, max-age=0');
             res.sendFile(MP_FILE);
         });
+        // scripts a content blocker would refuse by their name, under the name the page uses (inject.js)
+        for (const [from, to] of Object.entries(RENAMED)) {
+            const file = path.join(g.dir, from);
+            if (!fs.existsSync(file)) continue;              // versions before v115
+            r.get('/' + to, (req, res) => {
+                if (Assets.sendGzipped(req, res, file)) return;
+                res.set('Cache-Control', Assets.isCurrent(req, file) ? Assets.YEAR : 'public, max-age=0');
+                res.sendFile(file);
+            });
+        }
         r.use((req, res, next) => next(KEEP.has(req.path.split('/')[1]) ? undefined : 'router'));
         r.use(Assets.gzipped(g.dir), express.static(g.dir, { ...staticOpts, index: false, redirect: false }));
         router.use(g.prefix, r);
