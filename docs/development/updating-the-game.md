@@ -29,7 +29,7 @@ The game in `HochCiv/` is upstream [timooom-hash/Hochciv](https://github.com/tim
 
 ## Keeping or dropping an old version
 
-Running Rundenspiele are not affected by a new version only if their version is kept. Before replacing `HochCiv/`, check on the admin page under *Laufende Spiele* which versions running games use.
+Running Korrespondenzspiele are not affected by a new version only if their version is kept. Before replacing `HochCiv/`, check on the admin page under *Laufende Spiele* which versions running games use.
 
 **To keep the version** that production runs now, copy the old `HochCiv/` to `HochCiv-<version>/` before replacing it and add it everywhere the other old versions appear:
 
@@ -62,4 +62,4 @@ Running Rundenspiele are not affected by a new version only if their version is 
 
 ## Removed maps
 
-v99 removed the big map from the game, so `mapKey: 'gross'` is no longer offered. Rundenspiele on kept versions still play it, and a lobby that was set to it falls back to the original map. The map lives on in the map browser as a published map without an owner, code `GRKART` (`maps/builtin.js`).
+v99 removed the big map from the game, so `mapKey: 'gross'` is no longer offered. Korrespondenzspiele on kept versions still play it, and a lobby that was set to it falls back to the original map. The map lives on in the map browser as a published map without an owner, code `GRKART` (`maps/builtin.js`).

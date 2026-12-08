@@ -13,7 +13,7 @@
  *
  * A real match with a replay (tests/stats/finish-async.js), then in the container
  * (tests/scenario/play-scenario.js): what creating refuses; a challenge stored cleaned; hidden
- * until published, then found by its code; an attempt is a Rundenspiel from the challenge's round
+ * until published, then found by its code; an attempt is a Korrespondenzspiel from the challenge's round
  * with its fixed dice, no seed or dice in the view, no leaving or cancelling; played out by only
  * ending turns – survive 1 round is won, win within 1 round runs out of time; starting again
  * resigns; the leaderboard (each player's best); plays counted for others only; unpublish,
@@ -22,7 +22,7 @@
  * HTTP: the routes (guests: by code and a published challenge only; login for the rest).
  * Browser: in the replay A saves the shown turn as a challenge (🎯 in the bar, not at the end),
  * publishes it and gets a code; B opens the shared link ?scenario=<id>, starts an attempt and is
- * in the Rundenspiel, labelled in the list; the 🎯 Challenges menu opens it by code; English.
+ * in the Korrespondenzspiel, labelled in the list; the 🎯 Challenges menu opens it by code; English.
  *
  * Uses an installed Chrome or Edge (no browser download); set HOCHCIV_BROWSER to its path if
  * it is not found.

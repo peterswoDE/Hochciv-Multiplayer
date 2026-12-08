@@ -7,7 +7,7 @@
  *   · *🎯 Challenges* in the multiplayer menu: one's own challenges and opening one by its code.
  *   · A challenge's dialog: what it is, its leaderboard, start / continue an attempt, and for its
  *     author publish (a 6-character code and a link ?scenario=<id>), unpublish and delete.
- * An attempt is a Rundenspiel (ASYNC.open). Server: utils/scenario.js, /api/scenarios.
+ * An attempt is a Korrespondenzspiel (ASYNC.open). Server: utils/scenario.js, /api/scenarios.
  */
 (function () {
     'use strict';
@@ -217,7 +217,7 @@
                 ${row(T('Weltwunder'), s.wonders ? T('Mit') : T('Ohne'))}</table>
               ${s.source ? `<p class="sub"><a href="/?replay=${esc(encodeURIComponent(s.source.gameId))}&turn=${esc(s.source.turn + 1)}">▶ ${T('Zur Wiederholung dieses Zugs')}</a>${s.edits ? ` · <span id="sc-edited">✏ ${esc(T('bearbeitet (%s Änderungen)', s.edits))}</span>` : ''}</p>`
                 : s.edits ? `<p class="sub" id="sc-edited">✏ ${esc(T('bearbeitet (%s Änderungen)', s.edits))}</p>` : ''}
-              <p class="sub">${T('Allein gegen die KI als Rundenspiel, so oft du willst. Die Würfel für Techniken und Ereignisse fallen bei jedem Versuch gleich. Aufgeben zählt als Niederlage.')}</p>
+              <p class="sub">${T('Allein gegen die KI als Korrespondenzspiel, so oft du willst. Die Würfel für Techniken und Ereignisse fallen bei jedem Versuch gleich. Aufgeben zählt als Niederlage.')}</p>
               ${this.meHtml(d)}
               ${d.me && d.me.own ? this.ownerHtml(s) : ''}
               <h4 class="mpa-h">${T('Bestenliste')} <span class="sub">${esc(T('%s Spieler, %s Versuche laufen', d.finished, d.playing))}</span></h4>
@@ -569,7 +569,7 @@
             this.edShow();
         },
 
-        /** The challenge's name for lists of Rundenspiele (client/mp/async.js). */
+        /** The challenge's name for lists of Korrespondenzspiele (client/mp/async.js). */
         label: c => '🎯 ' + T('Challenge „%s“', c.scenario.name),
     };
 

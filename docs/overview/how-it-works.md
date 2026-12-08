@@ -9,7 +9,7 @@ The server takes the single-player browser game [Hochciv](https://github.com/tim
  ┌───────────────────────────────┐            ┌──────────────────────────────────────┐
  │ HochCiv game (index.html, js/)│            │ server.js  Express + Socket.IO        │
  │   + mp.js        (multiplayer)│  REST API  │   routes/      accounts, lobbies, …   │
- │   + client/*.js  (chat, stats,│◀──────────▶│   sockets/     live games, Rundenspiele│
+ │   + client/*.js  (chat, stats,│◀──────────▶│   sockets/     live games, Korrespondenzspiele│
  │     profile, replay, mobile)  │  Socket.IO │   engine-adapter.js                   │
  │   + activity.js  (Discord)    │            │     └─ the same game files, one       │
  └───────────────────────────────┘            │        sandbox per game version        │
@@ -21,8 +21,8 @@ The server takes the single-player browser game [Hochciv](https://github.com/tim
 
 Nothing is downloaded, neither when the image is built nor at container start:
 
-* `HochCiv/` – the current game (based on timooom-hash/Hochciv, with the multiplayer changes). Served at `/`; its engine runs live games and new Rundenspiele.
-* `HochCiv-v114/`, `HochCiv-v113/`, `HochCiv-v112/`, `HochCiv-v108/`, `HochCiv-v107/` – the versions deployed before, unchanged. Rundenspiele started on them keep playing with their rules until they end: the server runs their engine for them, and `mp.js` opens them in that version at `/v114/`, `/v113/`, `/v112/`, `/v108/` or `/v107/`.
+* `HochCiv/` – the current game (based on timooom-hash/Hochciv, with the multiplayer changes). Served at `/`; its engine runs live games and new Korrespondenzspiele.
+* `HochCiv-v114/`, `HochCiv-v113/`, `HochCiv-v112/`, `HochCiv-v108/`, `HochCiv-v107/` – the versions deployed before, unchanged. Korrespondenzspiele started on them keep playing with their rules until they end: the server runs their engine for them, and `mp.js` opens them in that version at `/v114/`, `/v113/`, `/v112/`, `/v108/` or `/v107/`.
 
 The game files are never edited in this repository by hand: a new version is built in the game repository and copied over – see [Updating the game](../development/updating-the-game.md).
 
@@ -35,13 +35,13 @@ The game files are never edited in this repository by hand: a new version is bui
 
 ## Game versions
 
-Each Rundenspiel records the version it was started with (`engine`); games from before that have none and are labelled v83, whose engine is gone, so they would run on the current one. Live games last only hours, so they always use the current version. Finished matches store their version too, which is how replays open in the version they were played with, or in the current one if that version is gone.
+Each Korrespondenzspiel records the version it was started with (`engine`); games from before that have none and are labelled v83, whose engine is gone, so they would run on the current one. Live games last only hours, so they always use the current version. Finished matches store their version too, which is how replays open in the version they were played with, or in the current one if that version is gone.
 
 Whether an old version has to be kept when a new one comes in is decided per update – see [Updating the game](../development/updating-the-game.md#keeping-or-dropping-an-old-version).
 
-## Live games vs. Rundenspiele
+## Live games vs. Korrespondenzspiele
 
-| | Live games | Rundenspiele |
+| | Live games | Korrespondenzspiele |
 |---|---|---|
 | Kept in | memory (`sessions.js`) | the database (`async_games`), saved after every action |
 | Transport | Socket.IO room per lobby | REST for the list, Socket.IO for the open game |
@@ -50,4 +50,4 @@ Whether an old version has to be kept when a new one comes in is decided per upd
 | Missing players | turn timer, KI takes over | reminder after 5 days, KI takes over after 7 |
 | Cleanup | after 2 hours without action (paused: 8 hours; lobbies: 10 minutes), or 30 minutes after everyone lost the connection (empty lobbies at the next check) | when finished or cancelled |
 
-Details: [Socket.IO events](../reference/socket-events.md), [Rundenspiele](../reference/rundenspiele.md).
+Details: [Socket.IO events](../reference/socket-events.md), [Korrespondenzspiele](../reference/korrespondenzspiele.md).

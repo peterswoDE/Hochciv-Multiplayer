@@ -5,7 +5,7 @@
  *   HochCiv-v114/ at /v114/
  *   HochCiv-v113/ at /v113/
  *   HochCiv-v112/ at /v112/
- *   HochCiv-v108/ at /v108/  the versions deployed before: only for Rundenspiele that were
+ *   HochCiv-v108/ at /v108/  the versions deployed before: only for Korrespondenzspiele that were
  *   HochCiv-v107/ at /v107/  started on them (mp.js sends their players there)
  *
  * index.html gets the multiplayer scripts in memory (inject.js), js/mp.js is this repository's
