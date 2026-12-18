@@ -1,6 +1,6 @@
 /**
- * Calculates the new MMR for players based on their relative placement and point differentials.
- * @param {Array<{ dbUserId: string, mmr: number, points: number }>} players
+ * Calculates the new MMR for players with pairwise Elo and a fixed K-factor.
+ * @param {Array<{ dbUserId: string, mmr: number, points: number, isWinner: boolean }>} players
  * @returns {Array<{ dbUserId: string, oldMmr: number, mmrChange: number, newMmr: number }>}
  */
 function calculateMMR(players) {
@@ -12,17 +12,12 @@ function calculateMMR(players) {
     const N = players.length;
     if (N <= 1) return results;
 
+    // Keep the existing normalization across multiplayer match sizes.
+    const K = 16 * (2 / N);
     for (let i = 0; i < N; i++) {
         for (let j = i + 1; j < N; j++) {
             const A = results[i];
             const B = results[j];
-
-            const diff = Math.abs(A.points - B.points);
-
-            // Base K is 16. We scale the K factor using the square root of the points difference.
-            // E.g., a 100 point difference adds ~10 to K.
-            // We multiply by (2 / N) so that a 4-player game doesn't drastically over-inflate MMR compared to a 2-player game.
-            const K = (16 + Math.sqrt(diff) * 2) * (2 / N);
 
             // Expected win chance (standard Elo)
             const E_A = 1 / (1 + Math.pow(10, (B.mmr - A.mmr) / 400));
