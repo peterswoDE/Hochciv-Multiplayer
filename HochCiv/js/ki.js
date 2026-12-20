@@ -245,14 +245,14 @@ function kiReachKeys(S, pi, r, c, mp) {
 function kiSingularityTurns(S, pi) {
   const p = S.players[pi];
   if (p.dead) return 99;
-  // je Feld – im vereinfachten Spiel (v113) je Baum
+  // je Feld der Partie (im Ersten Spiel bis Stufe 3 weniger)
   const nF = felderVon(S).length;
   if (p.kind === 'bot') {
     // Bots forschen zweimal je Runde auf gut Glück; grob: Zahl der fehlenden Zeitalter
     let miss = 0;
     for (let f = 0; f < nF; f++) {
       let a = -1;
-      for (const t of techPool(S)) if (techFeld(S, t) === f && p.techs[t.k] && t.age > a) a = t.age;
+      for (const t of techPool(S)) if (t.f === f && p.techs[t.k] && t.age > a) a = t.age;
       miss += 3 - a;
     }
     return 2 + miss * 1.2;
@@ -260,7 +260,7 @@ function kiSingularityTurns(S, pi) {
   let need = 0;
   for (let f = 0; f < nF; f++) {
     let a = -1;
-    for (const t of techPool(S)) if (techFeld(S, t) === f && p.techs[t.k] && t.age > a) a = t.age;
+    for (const t of techPool(S)) if (t.f === f && p.techs[t.k] && t.age > a) a = t.age;
     for (let age = a + 1; age <= 3; age++) {
       const list = techsIn(f, age, S);
       if (!list.length) continue;
@@ -681,10 +681,10 @@ const KI_AGE_VALUE = [0, 1, 2.3, 3.8, 5.6];
 function kiProgress(S, pi, K) {
   const p = S.players[pi];
   let v = 0, ready = 0;
-  const nF = felderVon(S).length;        // im vereinfachten Spiel (v113) zwei Bäume
+  const nF = felderVon(S).length;        // im Ersten Spiel bis Stufe 3 weniger Felder
   for (let f = 0; f < nF; f++) {
     let a = -1;
-    for (const t of techPool(S)) if (techFeld(S, t) === f && p.techs[t.k] && t.age > a) a = t.age;
+    for (const t of techPool(S)) if (t.f === f && p.techs[t.k] && t.age > a) a = t.age;
     v += KI_AGE_VALUE[a + 1];
     if (a === 3) ready++;
   }
@@ -749,6 +749,8 @@ function kiSiegeChance(aMax, aMin, d) {
    und je Stadt und die Wellen eines Gegners – die hängen außer an S nur an ihm, an `hard` und an
    den vier Zahlen von kiAttackSlots, nicht an der Stadt. Über Aufrufe hinweg wird nichts gemerkt. */
 function kiRisk(S, pi, K, myBudget) {
+  // ohne Armeen (Erstes Spiel, Stufe 1 und 2 – v117) bedroht niemand eine Stadt
+  if (!militaerAn(S)) return { cities: 0, pCap: 0 };
   let risk = 0, pCap = 0;
   const occ = kiOccupancy(S);          // einmal je Bewertung (v84, Tempo)
   const waves = new Map();
@@ -852,10 +854,10 @@ function kiVictory(S, pi, K) {
   // Marathon (v84): jede eroberte Hauptstadt ist ein Schritt zum Militärsieg
   if (capitalsToWin(S) > 1) v += K.vGame * capitalsTaken(p) / capitalsToWin(S);
   // Wirtschaftssieg: Anteil an der Schwelle, steil zum Ende hin. Geprüft wird am Ende der
-  // Runde (v85); der aktuelle Anteil ist dafür die beste Schätzung. Das vereinfachte Spiel
-  // (v113) kennt keinen Wirtschaftssieg.
+  // Runde (v85); der aktuelle Anteil ist dafür die beste Schätzung. Stufe 1 des Ersten Spiels
+  // (v117) kennt keinen Wirtschaftssieg.
   const w = worldPop(S);
-  if (w > 0 && !S.einfach) {
+  if (w > 0 && wirtschaftAn(S)) {
     const o = victoryOption(S, p);
     const share = popOf(S, pi) / w;
     const q = Math.min(1.2, share / o.frac);
@@ -1002,8 +1004,8 @@ function kiCandidates(S, pi, K, memo, billig) {
       add(() => T('baut %s', w.n), X => buildWonder(X, pi, kiCity(X, id), w.k), 'wonder:' + w.k);
     }
   }
-  // --- Militär: Verteidigung, Angriff, Flankieren, Macht
-  if (!billig) for (const m of kiMilitaryCandidates(S, pi, K, memo)) out.push(m);
+  // --- Militär: Verteidigung, Angriff, Flankieren, Macht – nicht ohne Armeen (Erstes Spiel, Stufe 1 und 2 – v117)
+  if (!billig && militaerAn(S)) for (const m of kiMilitaryCandidates(S, pi, K, memo)) out.push(m);
   return out;
 }
 /* Freie Forschung: seit v101 (Anweisung des Autors) zweimal je Partie, höchstens einmal je Runde,
@@ -1994,7 +1996,7 @@ function kiPlaceExpansion(plan, seat, o, cell, player, setup) {
   const map = tileMap(plan, { show: shown, seat, o, cell, caps: [seat.idx] });
   map.capitals = map.capitals[seat.idx] ? [map.capitals[seat.idx]] : [];
   const G = newGame({
-    seed: 1, map, players: [{ civ: player.civ, kind: 'human', ability: player.ability }],
+    seed: 1, map, players: [{ civ: player.civ, kind: 'human', ability: player.ability, drafted: player.drafted }],
     avail: setup && setup.avail ? [setup.avail[seat.idx]] : undefined,
   });
   if (!G.cities.length) return -99;

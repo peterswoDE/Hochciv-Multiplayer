@@ -2,7 +2,7 @@
 // Required Notice: Copyright 2026 Thomas Pantle
 /* Version der App. Sie steht im Hauptmenü und muss zur VERSION in sw.js passen –
    ein Test bindet beide aneinander, damit sie nicht auseinanderlaufen. */
-const APP_VERSION = 'v116';
+const APP_VERSION = 'v119';
 
 /* Hochzeivilization – Spieldaten
    Alle Werte aus den Originalregeln (Regelheft + Technologiebogen).
@@ -50,7 +50,7 @@ const CITY_YIELD = [1, -1, 1];
    DATA_EN.tech. */
 /* Grundkosten (c) sind seit v82 die des früheren „alternativen Techtrees" (v70/v74,
    Anweisung des Autors): Mathematik 1, Astronomie 2, Philosophie 3, Schrift 4 ·
-   Bewässerung 1, Landwirtschaft 5 · Chemie 11, Biologie 12, Wissenschaftliche Methode 15.
+   Bewässerung (seit v119 Bergbau) 1, Landwirtschaft 5 · Chemie 11, Biologie 12, Wissenschaftliche Methode 15.
    Seit v84 (Anweisung des Autors) außerdem Stadtmauern 2, Eisenverarbeitung 4,
    Belagerungsmaschinen 5 (vorher 5, 2, 4). Seit v105 (Anweisung des Autors) getauscht bzw.
    gedreht, jeweils im selben Zeitalter: Theologie 8 und Bürokratie 10 (vorher 10, 8),
@@ -84,7 +84,8 @@ const TECHS = [
   { k: 'fischerei', n: 'Fischerei', f: 1, c: 2, e: 'Meer bringt 1 Nahrung' },
   { k: 'rad', n: 'Rad', f: 1, c: 3, e: 'Straßen' },
   { k: 'keramik', n: 'Keramik', f: 1, c: 4, e: '1× zusätzliches Wachstum pro Stadt' },
-  { k: 'bewaesserung', n: 'Bewässerung', f: 1, c: 1, e: 'Gebirge bringt 1 Nahrung' },
+  // Bergbau seit v119 (Anweisung des Autors) – bis v118 Bewässerung, Gebirge bringt 1 Nahrung
+  { k: 'bergbau', n: 'Bergbau', f: 1, c: 1, e: 'Gebirge bringt 2 Münzen' },
   { k: 'segeln', n: 'Segeln', f: 1, c: 7, e: 'Meer bringt 2 Nahrung' },
   { k: 'muehlentechnik', n: 'Mühlentechnik', f: 1, c: 8, e: 'Fluss bringt 2 Münzen' },
   { k: 'baukraene', n: 'Baukräne', f: 1, c: 9, wo: true, e: 'Weltwunder kosten 2/4/6/8/… weniger' },
@@ -247,7 +248,7 @@ const YIELD_TECHS = {
   fischerei: { on: 'M', y: [0, 1, 0] },
   segeln: { on: 'M', y: [0, 1, 0] },
   containerlogistik: { on: 'M', y: [0, 0, 1] },
-  bewaesserung: { on: 'B', y: [0, 1, 0] },
+  bergbau: { on: 'B', y: [0, 0, 1] },          // v119; bis v118 Bewässerung: [0, 1, 0]
   muehlentechnik: { on: 'F', y: [0, 0, 1] },
   kunstduenger: { on: 'W', y: [0, 1, 0] },
   fliessband: { on: 'pop', y: [0, 0, 1] },
@@ -272,44 +273,42 @@ const YIELD_CHAINS = {};
     (YIELD_CHAINS[on] || (YIELD_CHAINS[on] = [])).push(chain);
   }
 }
-/* ---------------------------------------------------------------- Vereinfachtes Spiel (v113)
-   Anweisung des Autors: ein 1 gegen 1 gegen die KI auf einer Zufallskarte aus Grasland, Meer und
-   Gebirge, ohne Zivilisationsfähigkeiten, ohne Straßen und Eisenbahn, ohne Wirtschaftssieg (es
-   bleiben Militär- und Forschungssieg). Forschung und Produktion sind ein Baum, Militär und Spezial
-   der andere (EINFACH_BAUM: Feld des Grundspiels → Baum). Je Baum und Zeitalter jede Kostenstufe
-   höchstens einmal – wo zwei zusammenfielen, hat der Autor gewählt, was bleibt, und ein paar Kosten
-   verschoben (EINFACH_KOSTEN). Weg sind außerdem alles zu Wald, Fluss und Insel, Rad und Eisenbahn,
-   Theologie und Vereinte Nationen (ohne Wirtschaftssieg wirkungslos) und die Weltwunder-Technologien
-   (Weltwunder und Ereignisse gibt es dort nicht). Ein Spielstand trägt den Modus als S.einfach.
-   Karte und Aufbau: js/einfach.js. Ändert sich hier etwas, ändern sich Regelbogen und Tests mit. */
-const EINFACH_TECHS = new Set([
-  // Forschung & Produktion (18)
-  'bewaesserung', 'fischerei', 'astronomie', 'schrift', 'landwirtschaft',
-  'papier', 'segeln', 'alchemie', 'universitaet',
-  'chemie', 'biologie', 'dampfmaschine', 'wiss_methode', 'fliessband',
-  'verbundwerkstoffe', 'gruene_revolution', 'containerlogistik', 'robotik',
-  // Militär & Spezial (19)
-  'eisenverarbeitung', 'stadtmauern', 'demokratie', 'belagerung', 'sklaverei',
-  'stahl', 'burgenbau', 'kartografie', 'buerokratie',
-  'gewehre', 'panzerschiff', 'nationalismus', 'dynamit', 'maschinengewehr',
-  'panzer', 'luftwaffe', 'oekologie', 'raketentechnik', 'atomwaffen',
-]);
-// Kosten, die nur im vereinfachten Spiel anders sind – jede bleibt in ihrem Zeitalter (ein Test prüft es)
-const EINFACH_KOSTEN = { astronomie: 3, wiss_methode: 14, eisenverarbeitung: 1, stadtmauern: 2, panzerschiff: 12 };
-const EINFACH_BAUM = [0, 0, 1, 1];
-// Die Namen der zwei Bäume – über T(), Englisch in UI_EN
-const einfachFelder = () => [T('Forschung & Produktion'), T('Militär & Spezial')];
-/* Der Baum einer Technologie in dieser Partie und die Namen der Felder bzw. Bäume. Ohne
-   vereinfachtes Spiel (auch ohne Spielstand) genau das Feld und FIELDS wie bisher. */
-const techFeld = (S, t) => S && S.einfach ? EINFACH_BAUM[t.f] : t.f;
-const felderVon = S => S && S.einfach ? einfachFelder() : FIELDS;
+/* ---------------------------------------------------------------- Erstes Spiel (v117, v118)
+   Anweisung des Autors: vier Stufen (in v117 als „Alternatives Tutorial", seit v118 das Erste Spiel), jede
+   eine eigene Partie 1 gegen 1 gegen die KI. Stufe 1 bis 3 nehmen dem Spiel etwas weg, Stufe 4
+   ist die normale Partie (dort gilt hier nichts). Ein Spielstand trägt die Stufe als S.lehr.stufe;
+   Aufbau und Karte in js/lehrgang.js, die Erklärungen in js/ui/lehrgang.js.
+   · felder – so viele Felder des Bogens von vorn: Forschung und Produktion, in Stufe 3 dazu Militär
+   · ohne – Technologien, die es in der Stufe nicht gibt (Stufe 1: elf aus Forschung und Produktion)
+   · wachstum – Bevölkerungswachstum · militaer – Armeen, Macht und Militärsieg
+   · wirtschaft – Wirtschaftssieg · faehigkeiten – Zivilisationsfähigkeiten
+   · singularitaet – ihre Kosten, wo sie von SINGULARITY_BASE abweichen. Stufe 1 (Rückfrage beim Autor, nach
+     einer Messung): ohne Wachstum bleibt jede Stadt bei 1 Bevölkerung, das Einkommen steht etwa ab Runde 7
+     bei 30 bis 115 Wissenschaft je Zug – 120 bezahlte keines von 60 Reichen (KI gegen KI, 30 Partien), die
+     Stufe endete nie. Mit 60 können es 52 von 60, im Median ab Runde 7.
+   Ändert sich hier etwas, ändern sich die Texte der Erklärungen und die Tests mit. */
+const LEHR_OHNE = ['philosophie', 'alchemie', 'wiss_methode', 'computertechnik', 'gentechnik',
+  'rad', 'keramik', 'gilden', 'dampfmaschine', 'eisenbahn', 'verbundwerkstoffe'];
+const LEHR_REGELN = {
+  1: { felder: 2, ohne: LEHR_OHNE, wachstum: false, militaer: false, wirtschaft: false, faehigkeiten: false, singularitaet: 60 },
+  2: { felder: 2, ohne: [], wachstum: true, militaer: false, wirtschaft: true, faehigkeiten: false },
+  3: { felder: 3, ohne: [], wachstum: true, militaer: true, wirtschaft: true, faehigkeiten: false },
+};
+// Die Regeln der Stufe – null außerhalb des Ersten Spiels und in Stufe 4 (dort die normale Partie)
+const lehrRegel = S => (S && S.lehr && LEHR_REGELN[S.lehr.stufe]) || null;
+const wachstumAn = S => { const R = lehrRegel(S); return !R || R.wachstum; };
+const militaerAn = S => { const R = lehrRegel(S); return !R || R.militaer; };
+const wirtschaftAn = S => { const R = lehrRegel(S); return !R || R.wirtschaft; };
+const faehigkeitenAn = S => { const R = lehrRegel(S); return !R || R.faehigkeiten; };
+// Die Felder dieser Partie: im Ersten Spiel bis Stufe 3 die ersten von FIELDS, sonst alle (auch ohne Spielstand)
+const felderVon = S => lehrRegel(S) ? FIELDS.slice(0, lehrRegel(S).felder) : FIELDS;
 
 /* Technologien mit `wo: true` gehören zur Weltwunder-Erweiterung und existieren nur in
    einer Partie mit Weltwundern. Ohne Spielstand (z. B. in Tabellen) zählt die Grundliste.
-   Im vereinfachten Spiel (v113) gilt allein EINFACH_TECHS samt der Singularität – Weltwunder gibt
-   es dort nicht. */
+   Im Ersten Spiel (v117) nur die Felder der Stufe, ohne ihre gestrichenen Technologien. */
 function techActive(S, t) {
-  if (S && S.einfach) return EINFACH_TECHS.has(t.k) || t.k === 'singularitaet';
+  const R = lehrRegel(S);
+  if (R && t.k !== 'singularitaet' && (t.f >= R.felder || R.ohne.includes(t.k))) return false;
   return !t.wo || !!(S && S.wo);
 }
 function techPool(S) { return TECHS.filter(t => techActive(S, t)); }
@@ -330,7 +329,7 @@ const SINGULARITY = {
 const OLD_TECH_COSTS = {
   schrift: 1, mathematik: 2, astronomie: 3, philosophie: 4,     // Forschung, Antike
   wiss_methode: 11, chemie: 12, biologie: 15,                   // Forschung, Industrialisierung
-  landwirtschaft: 1, bewaesserung: 5,                           // Produktion, Antike
+  landwirtschaft: 1, bergbau: 5,                                // Produktion, Antike
   // bis v104 Standard (seit v105 getauscht bzw. gedreht)
   theologie: 10, buerokratie: 8, militaergericht: 13, nationalismus: 11, stahl: 8, burgenbau: 7,
   kunstduenger: 14, dampfmaschine: 11, eisenbahn: 13,
@@ -384,16 +383,16 @@ const MARATHON_MIN_DIST = 14;      // Mindestabstand der Hauptstädte (Originalk
    Standardkosten. Wer irgendwo Kosten braucht, nimmt diese Funktion, nicht t.c. Gilt auch
    für die Singularität (SINGULARITY, ohne Zeitalter). */
 function techBase(S, t) {
-  if (S && S.einfach && EINFACH_KOSTEN[t.k] != null) return EINFACH_KOSTEN[t.k];   // v113
+  const R = lehrRegel(S);                                                           // Erstes Spiel (v117)
+  if (R && R.singularitaet && t.k === 'singularitaet') return R.singularitaet;
   const c = S && S.oldTree && OLD_TECH_COSTS[t.k] != null ? OLD_TECH_COSTS[t.k] : t.c;
   if (!(S && S.marathon)) return c;
   return t.k === 'singularitaet' ? MARATHON_SINGULARITY : c * MARATHON_TECH_FACTOR[t.age];
 }
 // Techs je Feld und Zeitalter, nach den Kosten der Partie sortiert (billigere zuerst).
 // Das ist die Leiter im Technologiebogen; Würfe auf „die n-te Technologie" zählen ebenso.
-// Im vereinfachten Spiel (v113) ist `field` einer der zwei Bäume (techFeld).
 function techsIn(field, age, S) {
-  return techPool(S).filter(t => techFeld(S, t) === field && t.age === age)
+  return techPool(S).filter(t => t.f === field && t.age === age)
     .sort((a, b) => techBase(S, a) - techBase(S, b));
 }
 

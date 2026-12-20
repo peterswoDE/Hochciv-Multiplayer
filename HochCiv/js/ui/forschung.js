@@ -32,12 +32,21 @@ const forschHat = k => !!YIELD_TECHS[k] || !!FORSCH_ANIM[k];
 
 /* Eine Aktion eines Menschen, die eine Technologie bringen kann (Forschen, Freie Forschung, Rückschau,
    kostenlose Technologie, Kopieren): davor den Stand merken, danach zeigen, was neu ist. */
+/* Alternatives Tutorial (v117, js/ui/lehrgang.js): eine neue Technologie der Stufe bekommt beim ersten
+   Mal statt dieses Popups das des Tutorials – mit derselben Animation, dazu die Erklärung und „OK". Das
+   gilt auch bei „Animationen: Keine" (dann steht das Bild gleich am Ende). */
 function mitForschung(pi, fn) {
-  const vor = forschAn() ? animSnap(S) : null;
+  const lehr = typeof lehrErklaerungen === 'function' ? lehrErklaerungen(S, pi) : null;
+  const vor = forschAn() || lehr ? animSnap(S) : null;
   const e = fn();
   if (!e && vor && S && !S.over) {
-    const k = animNeueTechs(vor, S, pi).find(forschHat);
-    if (k) forschZeigen(pi, k, Object.assign({}, S, vor), S);
+    const neu = animNeueTechs(vor, S, pi), A = Object.assign({}, S, vor);
+    const erkl = lehr ? neu.filter(k => lehr.has(k)) : [];
+    if (erkl.length) lehrTechPopups(pi, erkl, A, S);
+    else if (forschAn()) {
+      const k = neu.find(forschHat);
+      if (k) forschZeigen(pi, k, A, S);
+    }
   }
   return e;
 }
@@ -54,26 +63,12 @@ let forschLauf = null;
 // Das Popup: Name mit dem Punkt in der Farbe des Reichs, darunter die Bühne. A und B: Stand davor und danach.
 function forschZeigen(pi, k, A, B) {
   forschSchliessen(true);
-  const dauer = forschDauer(), still = forschStill();
+  const still = forschStill();
   const box = $('fpop'), t = k === 'singularitaet' ? SINGULARITY : TECH_BY_KEY[k], civ = civOf(B.players[pi]);
-  const a = incomeBreakdown(A, pi).total, b = incomeBreakdown(B, pi).total;
-  const gewinn = [0, 1, 2].map(i => b[i] - a[i]);
-  const art = !YIELD_TECHS[k] ? 'eigen'
-    : FORSCH_ART || (gewinn.every(d => !d) ? 'feld' : Math.random() < 0.5 ? 'balken' : 'feld');
-  // Takt: der Wechsel beginnt nach einem Fünftel, wächst gut ein Drittel lang, danach die Summe
-  const warte = Math.round(dauer * 0.2), wachsen = Math.round(dauer * 0.35), danach = Math.round(dauer * 0.55);
-  box.style.setProperty('--warte', warte + 'ms');
-  box.style.setProperty('--wachsen', wachsen + 'ms');
-  box.style.setProperty('--danach', danach + 'ms');
   box.querySelector('.fpop-name').innerHTML = `<i style="background:${civ.color}"></i>${esc(t.n)}`;
-  const buehne = box.querySelector('.fpop-buehne');
-  const lauf = { timer: [], raf: 0, seit: Date.now(), art, k };
+  const lauf = { timer: [], raf: 0, seit: Date.now(), k };
   forschLauf = lauf;
-  // Was jede Animation bekommt: Reich, Technologie, beide Stände, Einkommen davor und danach, der Takt
-  const ctx = { pi, k, A, B, a, b, gewinn, civ, dauer, warte, wachsen, danach, still, lauf };
-  if (art === 'balken') forschBalken(buehne, ctx);
-  else if (art === 'feld') forschFeld(buehne, ctx);
-  else FORSCH_ANIM[k](buehne, ctx);
+  const { art, dauer } = forschBuehne(box, box.querySelector('.fpop-buehne'), pi, k, A, B, lauf, still);
   box.dataset.art = art;
   box.dataset.forschung = k;            // nicht data-tech: das sind die Kacheln des Bogens
   box.classList.remove('zu', 'los');
@@ -84,6 +79,28 @@ function forschZeigen(pi, k, A, B) {
   lauf.timer.push(setTimeout(() => box.classList.add('zu'), Math.max(0, dauer - 180)));
   lauf.timer.push(setTimeout(() => forschSchliessen(true), dauer));
   return dauer;
+}
+/* Die Bühne füllen – seit v117 eigens, weil das Tutorial dieselbe Animation in seiner Erklärung zeigt
+   (lehrTechPopups, js/ui/lehrgang.js). Den Takt bekommt `box` als CSS-Variablen; `lauf` sammelt Zeitgeber
+   und Bildwechsel zum Abbrechen. Zurück: Art und Dauer. */
+function forschBuehne(box, buehne, pi, k, A, B, lauf, still) {
+  const dauer = forschDauer(), civ = civOf(B.players[pi]);
+  const a = incomeBreakdown(A, pi).total, b = incomeBreakdown(B, pi).total;
+  const gewinn = [0, 1, 2].map(i => b[i] - a[i]);
+  const art = !YIELD_TECHS[k] ? 'eigen'
+    : FORSCH_ART || (gewinn.every(d => !d) ? 'feld' : Math.random() < 0.5 ? 'balken' : 'feld');
+  // Takt: der Wechsel beginnt nach einem Fünftel, wächst gut ein Drittel lang, danach die Summe
+  const warte = Math.round(dauer * 0.2), wachsen = Math.round(dauer * 0.35), danach = Math.round(dauer * 0.55);
+  box.style.setProperty('--warte', warte + 'ms');
+  box.style.setProperty('--wachsen', wachsen + 'ms');
+  box.style.setProperty('--danach', danach + 'ms');
+  lauf.art = art;
+  // Was jede Animation bekommt: Reich, Technologie, beide Stände, Einkommen davor und danach, der Takt
+  const ctx = { pi, k, A, B, a, b, gewinn, civ, dauer, warte, wachsen, danach, still, lauf };
+  if (art === 'balken') forschBalken(buehne, ctx);
+  else if (art === 'feld') forschFeld(buehne, ctx);
+  else FORSCH_ANIM[k](buehne, ctx);
+  return { art, dauer };
 }
 function forschSchliessen(sofort) {
   const lauf = forschLauf, box = typeof document !== 'undefined' && $('fpop');

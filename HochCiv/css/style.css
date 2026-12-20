@@ -166,7 +166,7 @@ html.w-narrow .hud-res .res b small{font-size:11px}
   100%{opacity:0;transform:translate(-50%,8px)}
 }
 
-/* Karte und Tutorialpanel teilen sich die Fläche zwischen Kopf- und Aktionsleiste.
+/* Karte und Panel des Analysebretts teilen sich die Fläche zwischen Kopf- und Aktionsleiste.
    Hochkant/schmal untereinander, quer nebeneinander (siehe unten). */
 #stage{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
 /* Die Karte ist fest: kein Schieben, kein Zoomen. Die viewBox umfasst immer das ganze
@@ -306,8 +306,9 @@ body.blocked .actionbar{pointer-events:none;opacity:.4}
 
 /* Technologiebogen */
 .techgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-/* v113: das vereinfachte Spiel hat zwei Bäume */
+/* Erstes Spiel (v117): in Stufe 1 und 2 zwei Felder, in Stufe 3 drei */
 .techgrid.zwei{grid-template-columns:repeat(2,1fr)}
+.techgrid.drei{grid-template-columns:repeat(3,1fr)}
 .techcol h4{margin:0 0 6px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;
   text-transform:uppercase;color:var(--ink-soft);position:sticky;top:0;background:var(--paper);padding:4px 0}
 .tech{border:1px solid var(--rule);border-radius:7px;padding:6px 7px;margin-bottom:6px;
@@ -558,15 +559,11 @@ body.blocked .actionbar{pointer-events:none;opacity:.4}
   background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:20px;font-size:13px;
   opacity:0;transition:.2s;pointer-events:none;z-index:40;max-width:86%;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
-/* Im Seitenlayout säße der Toast sonst über dem Tutorialkopf und verdeckte
-   „Tutorial beenden" – dort gehört er über die Karte. */
-html.w-side body.tut .toast{left:auto;right:16px;transform:translateY(-18px);max-width:58%}
-html.w-side body.tut .toast.show{transform:none}
 /* Während der Kampf nachgespielt wird (v90), liegt der Hinweis über der gesperrten
    Aktionsleiste: oben verdeckte er die Werte von Kämpfen in den oberen Reihen. */
-.toast.unten,html.w-side body.tut .toast.unten{left:50%;right:auto;top:auto;bottom:calc(11px + var(--safe-b));
+.toast.unten{left:50%;right:auto;top:auto;bottom:calc(11px + var(--safe-b));
   transform:translateX(-50%) translateY(18px);max-width:86%}
-.toast.unten.show,html.w-side body.tut .toast.unten.show{transform:translateX(-50%)}
+.toast.unten.show{transform:translateX(-50%)}
 /* v94: der Satz zur Szene eines KI- oder Bot-Zugs – zwei Zeilen: was geschieht (mit einem
    Punkt in der Farbe des Reichs), darunter klein, dass ein Tipp überspringt, und die wievielte */
 .toast.anim b{display:block;font-weight:600}
@@ -583,15 +580,6 @@ html.w-wide .sheet{left:auto;right:12px;bottom:calc(var(--bar-h,58px) + 12px);wi
 html.w-wide .sheet.open{transform:none}
 html.w-wide .overlay{align-items:center}
 html.w-wide .modal{border-radius:14px}
-/* Quer mit Platz: das Tutorialpanel steht links neben der Karte statt darunter.
-   Die Karte behält ihr Seitenverhältnis und wird eingepasst – auf 16:9 bleibt links
-   ohnehin Rand frei, den nutzt jetzt der Text. row-reverse, weil im Quelltext erst die
-   Karte kommt. */
-html.w-side body.tut #stage{flex-direction:row-reverse}
-html.w-side body.tut #tut-panel{flex:0 0 clamp(280px,32%,430px);max-height:none;height:100%;
-  border-top:0;border-right:1px solid var(--rule);
-  box-shadow:6px 0 18px rgba(60,48,20,.10)}
-html.w-side body.tut .sheet{left:auto;right:12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
@@ -611,7 +599,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
 .seg.wide button{flex:1;padding:10px}
 
 /* ------------------------------------------------------------------ Analysebrett (v115)
-   Wie das Tutorialpanel: gestapelt unter der Karte, quer links daneben. Eine Liste der Schritte,
+   Gestapelt unter der Karte, quer links daneben (bis v117 wie das Panel des Ersten Spiels). Eine Liste der Schritte,
    Zug für Zug unter einem Kopf (Runde, Reich), Varianten eingerückt; unten die Knöpfe. */
 #an-panel{flex:none;display:flex;flex-direction:column;max-height:38%;min-height:0;
   background:var(--paper);border-top:1px solid var(--rule);box-shadow:0 -6px 18px rgba(60,48,20,.10)}
@@ -644,77 +632,12 @@ html.w-side body.an .toast.show{transform:none}
 .an-nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .an-nav svg .f{fill:currentColor;stroke:none}
 
-/* ------------------------------------------------------------------ Tutorial */
-/* Gestapelt (hochkant/schmal) sitzt das Panel unter der Karte und nimmt höchstens 46 %
-   der Höhe ein, damit die Karte sichtbar bleibt. Quer steht es links daneben – siehe
-   die Regel weiter oben bei den Breitbild-Anpassungen. */
-#tut-panel{flex:none;display:flex;flex-direction:column;max-height:52%;min-height:0;
-  background:var(--paper);border-top:1px solid var(--rule);box-shadow:0 -6px 18px rgba(60,48,20,.10)}
-#tut-panel[hidden]{display:none}
-.tut-bar{height:3px;background:var(--rule);flex:none}
-.tut-bar-fill{height:100%;background:var(--red);width:0;transition:width .25s}
-.tut-head{display:flex;align-items:center;gap:8px;padding:7px 12px 0}
-.tut-sub{flex:1;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft)}
-.tut-head .btn.small{flex:none;padding:5px 9px;font-size:11px}
-/* min-height muss > 0 sein: sonst quetschen Aufgabenzeile und Navigation den Text
-   auf flachen Schirmen vollständig weg (flex-shrink trifft zuerst den Scrollbereich). */
-.tut-scroll{padding:2px 12px 8px;overflow:auto;-webkit-overflow-scrolling:touch;
-  flex:1 1 auto;min-height:4.5em}
-html.w-side .tut-scroll{min-height:0}
-.tut-h{font-family:var(--serif);font-size:19px;line-height:1.2;margin:2px 0 8px;font-weight:600}
-#tut-body p{font-size:14px;line-height:1.5;margin:0 0 9px}
-#tut-body b{font-weight:600}
-.tut-task{flex:none;margin:0 12px 8px;font-size:14px;line-height:1.4;background:#f2e5cf;
-  border:1px solid var(--rule);border-left:3px solid var(--red);border-radius:0 8px 8px 0;padding:8px 10px}
-.tut-task b{color:var(--red)}
-/* Kleine Rechentabelle im Tutorial: Posten links, Wert rechts, Summe abgesetzt. */
-/* Aufzählung im Tutorial (die möglichen Aktionen). Enger als eine Standardliste, damit
-   sechs Punkte auf dem Telefon nicht das halbe Panel füllen. */
-.tut-nav{display:flex;align-items:center;gap:8px;padding:0 12px 10px}
-.tut-nav .btn.small{flex:none;padding:8px 12px}
-.tut-nav .btn.primary{flex:1}
-.tut-count{font-size:12px;color:var(--ink-soft);min-width:34px;text-align:center}
-
-/* Erstes Spiel (v92): dasselbe Panel. Oben die Rückmeldung zum letzten Ziel, unten das
-   neue Ziel samt Stand; der Tipp kommt erst auf Wunsch. Was der Tipp meint, leuchtet
-   golden – Felder auf der Karte (tutHl), Knöpfe in Leiste, Blatt und Technologiebogen. */
-.fg-gut{background:#e7efd9;border:1px solid #bccd9c;border-radius:9px;padding:8px 10px;
-  margin:0 0 9px;font-size:13px;line-height:1.45}
-.fg-gut>b:first-child{color:#3f7a2f;margin-right:2px}
-.fg-tipp{background:#f2e5cf;border:1px dashed #c9a96a;border-radius:9px;padding:8px 10px;
-  margin:0 0 10px;font-size:13px;line-height:1.45}
-.fg-tipp>b:first-child{display:block;font-family:var(--serif);font-size:12px;letter-spacing:.04em;
-  text-transform:uppercase;color:#9a6a12;margin-bottom:3px}
-/* Das Ziel steht im Textbereich: dieselbe Zeile wie die Aufgabe des Tutorials, ohne deren Rand */
-#tut-body .fg-ziel{margin:0 0 10px}
-.fg-stand{display:block;margin-top:5px;font-size:13px;color:var(--ink-soft)}
-.tut-task .fg-stand b{color:var(--ink)}
-.fg-ja{color:#3f7a2f;font-weight:700}
-.tut-task .fg-nein{color:var(--red);font-weight:700}
-.fg-wahl{display:grid;gap:8px;margin:6px 0 4px}
-.fg-wahl .btn{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;
-  padding:11px 13px;margin:0}
-.fg-wahl .btn>span{font-weight:600}
-.fg-wahl .btn small{font-size:12px;line-height:1.35;color:var(--ink-soft);font-weight:400}
-#tut-body .btn.wide{margin-top:8px}
-body.fg .tut-nav .btn.small{flex:1}
-/* Umriss statt Schatten: Kacheln und Knöpfe haben eigene Schatten, ein Umriss kommt keinem
-   davon in die Quere (und folgt den runden Ecken). */
-.fg-hl{outline:3px solid #e0b23a;outline-offset:2px;animation:fgPuls 1.4s ease-in-out infinite}
-@keyframes fgPuls{50%{outline-color:rgba(224,178,58,.3)}}
-@media (prefers-reduced-motion:reduce){.fg-hl{animation:none}}
-/* v93: blasse Kacheln sind im Ersten Spiel antippbar (warum blass?); meint der Tipp eine,
-   tritt sie hervor – sonst ginge der goldene Rand in der Blässe unter. */
-.tech.locked[data-blass]{cursor:pointer}
-.tech.locked.fg-hl{opacity:.6}
-/* v93: die Seite vor dem Ersten Spiel – wer man ist, worum es geht, und die Wahl des Wegs */
-.fg-seite p{margin:0 0 10px;line-height:1.5}
-.fg-auftakt{font-family:var(--serif);font-size:19px;line-height:1.4}
-.fg-seite .fg-wahl{margin:4px 0 12px}
-.fg-seite .hint{margin:0;font-size:13px;color:var(--ink-soft)}
-/* v113: das vereinfachte Spiel, unter der Führung abgesetzt */
-.fg-einfach{border-top:1px solid var(--rule);margin:14px 0 0;padding-top:12px}
-.fg-einfach .btn{margin:0}
+/* ------------------------------------------------------------------ Erstes Spiel
+   Die Seite (v117, seit v118 hinter „Erstes Spiel"): die vier Stufen untereinander, gewonnene mit Haken */
+.lehr-wahl{display:grid;gap:8px;margin:2px 0 4px}
+.lehr-wahl .btn{display:flex;align-items:center;text-align:left;padding:11px 13px;margin:0}
+.lehr-wahl .btn>span{font-weight:600}
+.lehr-ja{color:#3f7a2f;font-weight:700}
 
 /* Technologieliste in den Kurzregeln */
 .rule-field{font-family:var(--serif);font-size:15px;font-weight:600;margin:16px 0 2px}
@@ -785,19 +708,19 @@ body.fg .tut-nav .btn.small{flex:1}
 .fb-d{font:700 12px var(--mono);font-style:normal;color:var(--f);text-align:left;opacity:0;
   transition:opacity .25s ease-out var(--danach,1100ms)}
 .fb-d.minus{color:var(--red)}
-.fpop.los .fb-d,.fpop.still .fb-d{opacity:1}
+.fpop.los .fb-d,.fpop.still .fb-d,.lpop.los .fb-d,.lpop.still .fb-d{opacity:1}
 /* Feld: ein Feld mit seinen Chips, der neue Ertrag springt hinein */
 .ff{display:flex;flex-direction:column;align-items:center;gap:6px}
 .ff-feld{width:132px;height:auto;overflow:visible}
 .ff-chip .ff-in{transform-box:fill-box;transform-origin:center}
-.fpop.los .ff-chip.neu .ff-in{animation:ff-hops calc(var(--wachsen,700ms) * .8) ease-out var(--warte,400ms) both}
-.fpop.los .ff-chip.auf .ff-in{animation:ff-auf calc(var(--wachsen,700ms) * .8) ease-out var(--warte,400ms) both}
+.fpop.los .ff-chip.neu .ff-in,.lpop.los .ff-chip.neu .ff-in{animation:ff-hops calc(var(--wachsen,700ms) * .8) ease-out var(--warte,400ms) both}
+.fpop.los .ff-chip.auf .ff-in,.lpop.los .ff-chip.auf .ff-in{animation:ff-auf calc(var(--wachsen,700ms) * .8) ease-out var(--warte,400ms) both}
 @keyframes ff-hops{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
 @keyframes ff-auf{0%{transform:scale(0)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
 .ff-plus{display:flex;gap:12px;font:700 16px var(--mono);opacity:0;transform:translateY(4px);
   transition:opacity .25s ease-out var(--danach,1100ms),transform .25s ease-out var(--danach,1100ms)}
-.fpop.los .ff-plus,.fpop.still .ff-plus{opacity:1;transform:none}
-.fpop.still .fpop-karte,.fpop.still .ff-in{animation:none!important}
+.fpop.los .ff-plus,.fpop.still .ff-plus,.lpop.los .ff-plus,.lpop.still .ff-plus{opacity:1;transform:none}
+.fpop.still .fpop-karte,.fpop.still .ff-in,.lpop.still .ff-in{animation:none!important}
 /* Bühne der übrigen Technologien (v116, js/ui/forschung.js): Skalieren um die eigene Mitte (fill-box),
    Gleiten von --dx/--dy her, Linien ziehen sich (pathLength 100). Takt vom Popup. */
 .fx{display:block;margin:0 auto;overflow:visible}
@@ -826,8 +749,33 @@ body.fg .tut-nav .btn.small{flex:1}
 @keyframes fx-blitz{0%{transform:scale(.1);opacity:.95}100%{transform:scale(1);opacity:0}}
 @keyframes fx-welle{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.4);opacity:0}}
 /* Reduzierte Bewegung: gleich der Stand danach */
-.fpop.still .fx *{animation:none!important}
-.fpop.still .fx .fx-weg,.fpop.still .fx .fx-flug,.fpop.still .fx .fx-blitz,.fpop.still .fx .fx-welle{opacity:0}
-.fpop.still .fx .fx-blass{opacity:.45}
-.fpop.still .fx .fx-zieh{stroke-dashoffset:0}
-.fpop.still .fx .fx-schrumpf{transform:scaleX(var(--s,1))}
+.fpop.still .fx *,.lpop.still .fx *{animation:none!important}
+.fpop.still .fx .fx-weg,.fpop.still .fx .fx-flug,.fpop.still .fx .fx-blitz,.fpop.still .fx .fx-welle,
+.lpop.still .fx .fx-weg,.lpop.still .fx .fx-flug,.lpop.still .fx .fx-blitz,.lpop.still .fx .fx-welle{opacity:0}
+.fpop.still .fx .fx-blass,.lpop.still .fx .fx-blass{opacity:.45}
+.fpop.still .fx .fx-zieh,.lpop.still .fx .fx-zieh{stroke-dashoffset:0}
+.fpop.still .fx .fx-schrumpf,.lpop.still .fx .fx-schrumpf{transform:scaleX(var(--s,1))}
+
+/* Erstes Spiel (v117, js/ui/lehrgang.js): die Erklärungen. Über allem – auch über Fenster, Blatt
+   und dem Popup „Forschung sichtbar" –, nur das Konfetti liegt höher. Die Fläche ringsum nimmt jeden Tipp,
+   bis „OK" schließt; der Inhalt rollt, „OK" bleibt unten stehen. Bilder wie auf dessen Bühne. */
+.lpop{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(40,34,20,.28)}
+.lpop[hidden]{display:none}
+.lpop-karte{background:var(--paper);border:1px solid var(--rule);border-radius:14px;
+  box-shadow:0 2px 0 rgba(0,0,0,.08),0 14px 40px rgba(60,48,20,.28);padding:14px 18px 14px;
+  width:min(440px,100%);max-height:100%;display:flex;flex-direction:column;min-height:0;
+  animation:fpop-auf .2s ease-out both}
+.lpop-titel{margin:0 0 10px;font-family:var(--serif);font-size:19px;font-weight:600;line-height:1.2;
+  display:flex;align-items:center;justify-content:center;gap:8px;flex:none}
+.lpop-titel:empty{display:none}
+.lpop-titel i{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.lpop-inhalt{overflow:auto;-webkit-overflow-scrolling:touch;min-height:0}
+.lpop-inhalt p{font-size:14px;line-height:1.5;margin:0 0 9px}
+.lpop-inhalt b{font-weight:600}
+.lpop-bild{display:flex;justify-content:center;margin:2px 0 10px}
+.lpop-bild .fx{width:min(100%,320px);height:auto}
+.lpop-ok{flex:none;width:100%;margin-top:6px}
+.lpop.still .lpop-karte{animation:none}
+/* Flache Bildschirme – auch das Telefon hochkant, das die App dreht: breiter, damit mehr Text auf einmal steht */
+@media (max-height:500px),(max-width:500px){.lpop{padding:10px 16px}.lpop-karte{width:min(640px,100%)}.lpop-bild .fx{width:min(100%,250px)}}

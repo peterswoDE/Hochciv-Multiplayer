@@ -305,8 +305,9 @@ function placeYieldAt(plan, seat, o, cell, player) {
     .filter(i => !isSeatSlot(plan, i) || i === seat.slot);
   const map = tileMap(plan, { show: shown, seat, o, cell, caps: [seat.idx] });
   map.capitals = map.capitals[seat.idx] ? [map.capitals[seat.idx]] : [];
+  // `drafted` (v117): ohne Fähigkeit, wo das Reich keine hat (Erstes Spiel, Stufe 1 bis 3: drafted [])
   const T0 = newGame({ seed: 1, map,
-    players: [{ civ: player.civ, kind: 'human', ability: player.ability }] });
+    players: [{ civ: player.civ, kind: 'human', ability: player.ability, drafted: player.drafted }] });
   return T0.cities.length ? income(T0, 0) : null;
 }
 /* Alle Wahlmöglichkeiten eines Sitzes: table[o][n] = Ertrag der Hauptstadt auf Feld n in
