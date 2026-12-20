@@ -60,7 +60,7 @@ Running Korrespondenzspiele are not affected by a new version only if their vers
 | v113 | #234 | v112, v108, v107 (v110 dropped afterwards – no running games) |
 | v114 | #276 | v113, v112, v108, v107 |
 | v116 | #287 | v114, v113, v112, v108, v107 |
-| v119 | | v116, v114, v113, v112, v108, v107 |
+| v119 | #310 | v116, v114, v113, v112, v108, v107 |
 
 ## Removed maps
 
