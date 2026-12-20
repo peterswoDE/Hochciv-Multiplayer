@@ -79,6 +79,7 @@ function placeStep() {
   if (st.at >= st.queue.length) return placeReveal();
   st.o = 0; st.cell = null;
   drawPlace();
+  lehrLegen(st);                        // Alternatives Tutorial, Stufe 4 (v117): vor dem Legen erklärt
   // Hotseat: zwischen zwei Menschen wird das Gerät übergeben, vorher nichts gezeigt.
   if (st.queue.length > 1) {
     const civ = seatCiv(placeSeatNow());

@@ -144,7 +144,7 @@ const DATA_EN = {
     fischerei: ['Fishing', 'Sea yields 1 food'],
     rad: ['The wheel', 'Roads'],
     keramik: ['Pottery', 'One extra growth per city'],
-    bewaesserung: ['Irrigation', 'Mountains yield 1 food'],
+    bergbau: ['Mining', 'Mountains yield 2 coins'],
     segeln: ['Sailing', 'Sea yields 2 food'],
     muehlentechnik: ['Mills', 'River yields 2 coins'],
     baukraene: ['Cranes', 'Wonders cost 2/4/6/8/… less'],
@@ -440,7 +440,6 @@ const UI_EN = {
   'Welt': 'World',
   'Protokoll': 'Log',
   'Zug beenden': 'End turn',
-  'Weiter ›': 'Next ›',
 
   /* --- Legephase */
   'Startplättchen': 'Starting tile',
@@ -660,8 +659,6 @@ const UI_EN = {
     'Take back %s %s',
   '%s eingesetzt':
     '%s used',
-  '%s gewinnt.':
-    '%s wins.',
   '%s könnte sie erforschen':
     '%s could research it',
   '%s%s hat sie erforscht':
@@ -988,8 +985,6 @@ const UI_EN = {
     'Hindsight: one technology from %s, earlier age, free',
   'Spiel beenden':
     'Quit game',
-  'Spielende':
-    'Game over',
   'Spielstand exportieren':
     'Export save',
   'Spielstand geladen':
@@ -1028,8 +1023,6 @@ const UI_EN = {
     'Tip',
   'Nochmal spielen':
     'Play again',
-  'alles ausgeben':
-    'spend everything',
   'an':
     'on',
   'auf %s':
@@ -1141,8 +1134,6 @@ const UI_EN = {
   'Zugablauf':
     'Turn sequence',
 
-  'Die dritte Stadt':
-    'The third city',
   'Aktionen':
     'Actions',
 
@@ -1262,300 +1253,8 @@ const UI_EN = {
   'Schnell': 'Fast',
   'Keine': 'None',
 
-  /* --- Erstes Spiel (v92): Menü, Panel, Schienen */
+  /* --- Erstes Spiel (v92; seit v118 die vier Stufen, s. v117 unten) */
   'Erstes Spiel': 'First game',
-  'Erstes Spiel · Runde %s': 'First game · round %s',
-  'Beenden': 'Quit',
-  'Ziel:': 'Goal:',
-  'Tipp anzeigen': 'Show hint',
-  'So geht es': 'How to',
-  'Zum Menü': 'To the menu',
-  'Gewonnen!': 'Victory!',
-  'England ist am Zug': 'England\'s turn',
-  'Im Blatt steht, was England tut.': 'The sheet shows what England does.',
-  'Lies, was England getan hat, und tippe dann auf Weiter.': 'Read what England did, then tap Continue.',
-  'Schau auf der Karte zu, was England tut.': 'Watch on the map what England does.',
-  'Ein Tipp auf die Karte überspringt. Alles steht auch im Protokoll.': 'Tap the map to skip. Everything is also in the log.',
-  'Dann ist England dran – auf der Karte siehst du, was es tut. Alles steht auch im Protokoll.':
-    'Then it is England\'s turn – the map shows what it does. Everything is also in the log.',
-  'nichts': 'nothing',
-  'forschen': 'research',
-  'wachsen': 'grow',
-  'Eins nach dem anderen – jetzt: %s': 'One thing at a time – now: %s',
-  'Du könntest noch %s.': 'You could still %s.',
-  'Nochmal tippen zum Beenden.': 'Tap again to end the turn.',
-  'Damit hättest du mehr als %s der Weltbevölkerung – das wäre ein Wirtschaftssieg. Diesmal gewinnst du anders.':
-    'That would give you more than %s of the world population – an economic victory. This time you win another way.',
-  'Diesmal gewinnst du friedlich – deine Armeen bleiben, wo sie sind.':
-    'This time you win peacefully – your armies stay where they are.',
-  'Diesmal geht es um Englands Hauptstadt – seine andere Stadt lässt du in Ruhe.':
-    'This time it is about England\'s capital – leave its other city alone.',
-  'Mit Raketentechnik griffe eine deiner Armeen Englands andere Stadt an – zieh sie erst weg.':
-    'With Rocketry one of your armies would attack England\'s other city – move it away first.',
-  'Mit Raketentechnik griffen deine Armeen Englands Städte an – diesmal gewinnst du friedlich.':
-    'With Rocketry your armies would attack England\'s cities – this time you win peacefully.',
-  'Die Singularität wartet – diesmal gewinnst du anders.': 'The Singularity can wait – this time you win another way.',
-  'Hier brächte die Stadt %s 🌾 – es gibt einen Platz mit mehr.': 'Here the city would bring %s 🌾 – there is a spot with more.',
-  'Hier brächte die Stadt %s 🔬 – es gibt einen Platz mit mehr.': 'Here the city would bring %s 🔬 – there is a spot with more.',
-  'Erstes Spiel: England zieht nach einem festen Drehbuch, die Technologien sind für diese Partie festgelegt.':
-    'First game: England follows a fixed script, the technologies are set for this game.',
-  'Erstes Spiel: Weg gewählt – %s.': 'First game: path chosen – %s.',
-  'Militärsieg': 'Military victory',
-  'Wirtschaftssieg': 'Economic victory',
-  'Forschungssieg': 'Research victory',
-  'Anderen Weg ausprobieren': 'Try another path',
-  'Erstes Spiel beenden?': 'Quit the first game?',
-  'Die Partie läuft dann ohne Führung weiter, England spielt als KI.':
-    'The game then continues without guidance, England plays as the AI.',
-  'Weiterspielen': 'Keep playing',
-  'Erstes Spiel beenden': 'Quit first game',
-  'Erstes Spiel beendet – die Partie läuft weiter.': 'First game ended – the game continues.',
-  'Du hast dein erstes Spiel gewonnen: %s.': 'You have won your first game: %s.',
-  'Du kennst jetzt alles, was eine Partie braucht: gründen, wachsen, forschen samt Würfel, Handelsrouten, Armeen, Macht, Belagern und Flankieren – und einen der drei Wege zum Sieg.':
-    'You now know everything a game needs: founding, growing, research and its dice, trade routes, armies, power, sieges and flanking – and one of the three paths to victory.',
-  '%s · Runde %s': '%s · round %s',
-  /* --- Erstes Spiel (v93): die Seite vor der Partie */
-  'Du führst eine einzige Stadt in der Steinzeit. Dein Ziel: eine Zivilisation, die die Zeiten überdauert.':
-    'You lead a single city in the Stone Age. Your goal: a civilization that stands the test of time.',
-  'Es gibt viele Wege zu einem blühenden Reich – und deshalb mehr als einen Weg zum Sieg. Welchen gehst du?':
-    'There are many ways to build a prosperous civilization – and so more than one way to win. Which one will you take?',
-  'Du spielst Griechenland gegen England, 1 gegen 1 auf einer kleinen Karte. Jeder Schritt nennt ein Ziel – wer festhängt, holt sich einen Tipp.':
-    'You play Greece against England, one on one on a small map. Every step names a goal – if you get stuck, ask for a hint.',
-  'Dein Weg: <b>Militärsieg</b> – erobere Englands Hauptstadt.': 'Your path: <b>military victory</b> – conquer England\'s capital.',
-  'Dein Weg: <b>Wirtschaftssieg</b> – am Ende einer Runde mehr als %s der Weltbevölkerung.':
-    'Your path: <b>economic victory</b> – more than %s of the world population at the end of a round.',
-  'Dein Weg: <b>Forschungssieg</b> – erforsche die Singularität.': 'Your path: <b>research victory</b> – research the Singularity.',
-  'Noch nicht vorgekommen: Eisenbahn, Kontrollzonen, Kopieren von Technologien und die Erweiterungen Ereignisse und Weltwunder (Einstellungen). Alles steht unter <b>Regeln &amp; Technologien</b>.':
-    'Not covered yet: railways, zones of control, copying technologies and the expansions events and world wonders (Settings). Everything is listed under <b>Rules &amp; technologies</b>.',
-
-  /* --- Erstes Spiel: Titel der Schritte */
-  'Dein Reich': 'Your empire',
-  'Was Griechenland kann': 'What Greece can do',
-  'Kostenlos forschen': 'Research for free',
-  'Eine zweite Stadt': 'A second city',
-  'Wachsen': 'Growing',
-  'Runde 2': 'Round 2',
-  'Handelsroute': 'Trade route',
-  'Belagert!': 'Under siege!',
-  'Ausgewürfelt': 'Decided by the dice',
-  'Nichts verschenken': 'Waste nothing',
-  'Hält die Stadt?': 'Will the city hold?',
-  'Gegenangriff': 'Counterattack',
-  'Den Sieg vorbereiten': 'Preparing your victory',
-  'Wie willst du gewinnen?': 'How do you want to win?',
-  'Noch einmal': 'Once more',
-  'Die Mehrheit': 'The majority',
-  'Bis in die Moderne': 'Into the Modern Age',
-  'Die Singularität': 'The Singularity',
-  'Fast geschafft': 'Almost there',
-
-  /* --- Erstes Spiel: Runde 1 */
-  'Du spielst <b>Griechenland</b> (blau) gegen <b>England</b> (rot), ihr zieht abwechselnd, du fängst an.':
-    'You play <b>Greece</b> (blue) against <b>England</b> (red); you take turns, and you go first.',
-  'Tippe deine Hauptstadt an.': 'Tap your capital.',
-  'Sie ist jetzt golden umrandet: der blaue Kreis links. Die Zahl darin ist ihre Bevölkerung.':
-    'It now has a golden outline: the blue circle on the left. The number in it is its population.',
-  'Eine Stadt erntet die <b>sechs Felder um sich herum</b> – das Feld unter ihr bringt nichts. Was du hast, steht oben: 🔬 Wissenschaft, 🌾 Nahrung, 🪙 Münzen und ⚔︎ Macht.':
-    'A city harvests the <b>six tiles around it</b> – the tile beneath it yields nothing. What you have is shown at the top: 🔬 science, 🌾 food, 🪙 coins and ⚔︎ power.',
-  'Jedes Reich hat eine eigene Fähigkeit.': 'Every empire has an ability of its own.',
-  'Finde heraus, was Griechenland besonders gut kann.': 'Find out what Greece is especially good at.',
-  'Unten in der Leiste: <b>Fähigkeiten</b>.': 'In the bar at the bottom: <b>Abilities</b>.',
-  'Griechenland forscht günstiger: Jede Technologie kostet %s weniger in der Antike, %s im Mittelalter, %s in der Industrialisierung und %s in der Moderne (die Singularität %s).':
-    'Greece researches cheaply: every technology costs %s less in Antiquity, %s in the Middle Ages, %s in the Industrial Age and %s in the Modern Age (the Singularity %s).',
-  'Technologien kosten 🔬 Wissenschaft und wirken für den Rest des Spiels.':
-    'Technologies cost 🔬 science and work for the rest of the game.',
-  'Erforsche alle Technologien, die dich nichts kosten.': 'Research every technology that costs you nothing.',
-  'Noch %s übrig.': '%s left.',
-  'Alle erforscht.': 'All researched.',
-  'Unten auf <b>Forschen</b>. Oben rechts in jeder Kachel steht ihr Preis – such die Nullen.':
-    '<b>Research</b> at the bottom. Each tile shows its price in the top right corner – look for the zeros.',
-  'Diese kostet %s 🔬 – gesucht sind die kostenlosen.': 'This one costs %s 🔬 – you are looking for the free ones.',
-  'Technologien wirken sofort und für immer: Mathematik bringt dir ab jetzt +1 🔬 je Wald. Und beide haben etwas geöffnet …':
-    'Technologies work at once and for good: Mathematics now brings you +1 🔬 per forest. And both have opened something …',
-  'Ein Zeitalter öffnet sich mit deiner ersten Technologie des Zeitalters davor im selben Feld – eben das <b>Mittelalter</b> in %s. Dabei wurde gewürfelt.':
-    'An age opens with your first technology of the age before it in the same field – just now the <b>Middle Ages</b> in %s. The dice were rolled for it.',
-  'Ein Zeitalter öffnet sich mit deiner ersten Technologie des Zeitalters davor im selben Feld. Dabei wird gewürfelt.':
-    'An age opens with your first technology of the age before it in the same field. The dice are rolled for it.',
-  'Finde eine Technologie, die es in dieser Partie nicht gibt.': 'Find a technology that does not exist in this game.',
-  '%s: %s von %s': '%s: %s of %s',
-  'Im %s verfügbar – %s': 'Available in the %s – %s',
-  '<b>Forschen</b> öffnet den Bogen. Tippe im Mittelalter eine blasse Kachel an – in Forschung oder Militär. Blass heißt: gibt es nicht, oder noch nicht.':
-    '<b>Research</b> opens the board. Tap a faded tile in the Middle Ages – in Research or Military. Faded means: does not exist, or not yet.',
-  '%s ist durchgefallen: Der Würfel zeigte %s.': '%s did not make it: the die showed %s.',
-  'Für jede Technologie eines neuen Zeitalters fällt ein Würfel: Bei <b>4, 5 oder 6</b> gibt es sie in dieser Partie – eine Chance von <b>50 %</b>. Fällt in einem Feld keine, wird eine ausgelost. So fehlt in jedem Zeitalter ungefähr die Hälfte – plane mit dem, was du bekommst. Alle Würfe stehen im Protokoll.':
-    'Every technology of a newly opened age gets a die: on a <b>4, 5 or 6</b> it exists in this game – a <b>50 %</b> chance. If none in a field makes it, one is drawn by lot. So about half of every age is missing – plan with what you get. All rolls are in the log.',
-  '%s gibt es in dieser Partie nicht: Der Würfel zeigte %s, nötig war 4, 5 oder 6.':
-    '%s does not exist in this game: the die showed %s, it needed a 4, 5 or 6.',
-  '%s ist noch nicht ausgewürfelt: Das Zeitalter öffnet sich in %s mit deiner ersten Technologie des Zeitalters davor.':
-    '%s has not been rolled yet: its age opens in %s with your first technology of the age before.',
-  'Mehr Städte heißt mehr Felder – Ausbreitung ist der Kern des Spiels.':
-    'More cities mean more tiles – expansion is the heart of the game.',
-  'Nahrung lässt Städte wachsen – und Bevölkerung verteidigt sie.': 'Food makes cities grow – and population defends them.',
-  'Nahrung lässt Städte wachsen – und auf Bevölkerung kommt es dir an.': 'Food makes cities grow – and population is what you are after.',
-  'Nahrung lässt Städte wachsen – und jede Bevölkerung forscht mit: +1 🔬.': 'Food makes cities grow – and every population point researches too: +1 🔬.',
-  'Gründe eine Stadt dort, wo sie dir am meisten 🌾 Nahrung bringt.': 'Found a city where it brings you the most 🌾 food.',
-  'Tippe unten auf <b>Stadt gründen</b>: Jedes mögliche Feld zeigt dann seinen Preis. Tippst du ein Feld an, steht im Blatt sein Ertrag beim Siedeln. Gesucht ist das golden umrandete Feld.':
-    'Tap <b>Found city</b> at the bottom: every possible tile then shows its price. Tap a tile and the sheet shows its yield when settling. You are looking for the tile with the golden outline.',
-  'Eine Stadt kostet 🌾 Nahrung: Basiskosten plus <b>1 je Feld</b> Weg von der Hauptstadt. Die Basiskosten steigen <b>1/3/6/10/…</b> für die 1./2./3./4./… neue Stadt – die Hauptstadt zählt nicht mit.':
-    'A city costs 🌾 food: the base cost plus <b>1 per tile</b> of path from your capital. The base cost rises <b>1/3/6/10/…</b> for the 1st/2nd/3rd/4th/… new city – your capital does not count.',
-  'Die nächste neue Stadt kostet schon <b>3</b> Basiskosten plus Weg.':
-    'The next new city already costs <b>3</b> base cost plus path.',
-  'Was am Zugende übrig ist, verfällt – nur ⚔︎ Macht bleibt.':
-    'Whatever is left at the end of the turn is lost – only ⚔︎ power stays.',
-  'Lass deine Hauptstadt wachsen.': 'Let your capital grow.',
-  'Hauptstadt antippen → <b>Bevölkerungswachstum</b>.': 'Tap the capital → <b>Grow population</b>.',
-  'Diesmal die Hauptstadt – neue Städte wachsen erst ab der nächsten Runde.':
-    'This time the capital – new cities only grow from next round on.',
-  'Wachsen kostet je vorhandener Bevölkerung 1 🌾 und 1 🪙. Fehlt Nahrung oder Wissenschaft, springen Münzen ein: <b>2 🪙 für 1</b>.':
-    'Growing costs 1 🌾 and 1 🪙 per existing population. If food or science runs short, coins step in: <b>2 🪙 for 1</b>.',
-  'Dann ist England dran. Ein Blatt zeigt, was es getan hat – mit <b>Weiter</b> kommst du zurück.':
-    'Then it is England\'s turn. A sheet shows what it did – <b>Continue</b> brings you back.',
-  'Beende deinen Zug.': 'End your turn.',
-  'Unten rechts: <b>Zug beenden</b>.': 'Bottom right: <b>End turn</b>.',
-
-  /* --- Erstes Spiel: Runde 2 */
-  'Dein Einkommen: <b>%s 🔬 %s 🌾 %s 🪙</b> – in Runde 1 waren es %s, %s und %s.':
-    'Your income: <b>%s 🔬 %s 🌾 %s 🪙</b> – in round 1 it was %s, %s and %s.',
-  'Lass beide Städte wachsen.': 'Let both cities grow.',
-  'Jede Stadt antippen – oder einmal für alle: <b>Fähigkeiten</b> → <b>Alle Städte wachsen</b>.':
-    'Tap each city – or once for all: <b>Abilities</b> → <b>Grow all cities</b>.',
-  'Kleine Städte wachsen billiger: Die neue kostete nur 1 🌾 und 1 🪙.':
-    'Small cities grow cheaper: the new one cost only 1 🌾 and 1 🪙.',
-  'Hängt eine Stadt über Straßen an der Hauptstadt, bringt sie jede Runde <b>+1 🔬 🌾 🪙</b> extra.':
-    'A city connected to the capital by roads brings <b>+1 🔬 🌾 🪙</b> extra every round.',
-  'Verbinde deine beiden Städte mit Straßen.': 'Connect your two cities with roads.',
-  'Straßen gibt es erst mit dem <b>Rad</b> (Forschen). Dann die golden umrandeten Felder antippen → <b>Straße bauen</b>.':
-    'Roads need <b>The wheel</b> (Research). Then tap the tiles with the golden outline → <b>Build road</b>.',
-  'Jetzt nur, was die Straße braucht.': 'Right now only what the road needs.',
-  'Diese Straße läge nicht zwischen deinen Städten.': 'This road would not lie between your cities.',
-  'Die Handelsroute steht. Auf Straßen ziehen Armeen außerdem doppelt so weit.':
-    'The trade route is up. On roads, armies also move twice as far.',
-  'Und auf Straßen ziehen Armeen doppelt so weit – gut für deinen Angriff.': 'And on roads armies move twice as far – good for your attack.',
-  'Wissenschaft brauchst du auch im Krieg: Belagerungsmaschinen kosten 🔬.': 'You need science in war too: siege engines cost 🔬.',
-  'Wissenschaft brauchst du auch fürs Wachsen: Keramik und Theologie kosten 🔬.': 'You need science for growing too: Pottery and Theology cost 🔬.',
-  'Wissenschaft ist dein Weg zum Sieg – jede Quelle zählt.': 'Science is your path to victory – every source counts.',
-  'Gründe eine Stadt dort, wo sie dir am meisten 🔬 Wissenschaft bringt.': 'Found a city where it brings you the most 🔬 science.',
-  '<b>Stadt gründen</b>, dann Felder antippen und den Ertrag beim Siedeln vergleichen – Gebirge bringt 🔬. Gesucht ist das golden umrandete Feld.':
-    '<b>Found city</b>, then tap tiles and compare the yield when settling – mountains bring 🔬. You are looking for the tile with the golden outline.',
-  'Die dritte Stadt kostete 3 und den Weg. Jede weitere wird teurer – aber jede bringt neue Felder.':
-    'The third city cost 3 plus the path. Each further one costs more – but each brings new tiles.',
-  'Alles ausgegeben.': 'Everything spent.',
-  'Übrig: %s – das verfällt.': 'Left over: %s – it will be lost.',
-
-  /* --- Erstes Spiel: Runde 3 und 4 */
-  'England hat eine Armee neben deine Stadt gestellt und angegriffen: <b>Angriff %s gegen Verteidigung %s</b>. Belagerung 1 von 2 – gewinnt England noch einmal, fällt die Stadt.':
-    'England has put an army next to your city and attacked: <b>attack %s against defense %s</b>. Siege 1 of 2 – if England wins once more, the city falls.',
-  'Eine englische Armee steht neben deiner Stadt.': 'An English army stands next to your city.',
-  'Stell eine Armee neben die Stadt: Ihre Verteidigung muss mindestens so hoch sein wie Englands Angriff.':
-    'Put an army next to the city: its defense must be at least as high as England\'s attack.',
-  'Verteidigung <b>%s</b> · Englands Angriff <b>%s</b>': 'Defense <b>%s</b> · England\'s attack <b>%s</b>',
-  'Stadt antippen → <b>Armee bauen</b>: Sie muss die Stadt im selben Zug verlassen. Dann <b>Macht</b> kaufen. Verteidigung = Bevölkerung + deine Macht für jede eigene Armee daneben.':
-    'Tap the city → <b>Build army</b>: it has to leave the city in the same turn. Then buy <b>Power</b>. Defense = population + your power for each of your armies next to it.',
-  'Eine Armee reicht hier.': 'One army is enough here.',
-  'Von dort käme die Armee in diesem Zug nicht zur bedrohten Stadt.':
-    'From there the army would not reach the threatened city this turn.',
-  'Zieh die Armee direkt neben die bedrohte Stadt.': 'Move the army right next to the threatened city.',
-  'Macht wirkt über Armeen – stell erst eine neben die Stadt.': 'Power works through armies – first put one next to the city.',
-  'Die Stadt fiele: Verteidigung %s gegen Angriff %s.': 'The city would fall: defense %s against attack %s.',
-  'Macht zählt für <b>jede</b> deiner Armeen – und halbiert sich zu Beginn jedes deiner Züge. Kauf sie, wenn du sie brauchst.':
-    'Power counts for <b>each</b> of your armies – and halves at the start of each of your turns. Buy it when you need it.',
-  'Übrig: %s.': 'Left over: %s.',
-  'Erforsche %s – und gib aus, was dann noch geht.': 'Research %s – and spend whatever is still possible.',
-  'Gib aus, was noch geht – %s hast du schon.': 'Spend whatever is still possible – you already have %s.',
-  'Geht noch: %s': 'Still possible: %s',
-  'Nichts mehr.': 'Nothing left.',
-  'Erst %s – das bringt dich deinem Sieg näher.': 'First %s – that brings you closer to victory.',
-  'Du hast %s noch nicht erforscht.': 'You have not researched %s yet.',
-  '<b>Belagerungsmaschinen</b> (Militär) geben jeder Armee +3 Angriff gegen Städte – ohne sie fällt kaum eine Hauptstadt.':
-    '<b>Siege engines</b> (Military) give every army +3 attack against cities – without them hardly any capital falls.',
-  '<b>Keramik</b> (Produktion): Jede Stadt kann zweimal pro Runde wachsen.': '<b>Pottery</b> (Production): every city can grow twice per round.',
-  '<b>Schrift</b> (Forschung): +1 🔬 je Bevölkerung – jede Runde.': '<b>Writing</b> (Research): +1 🔬 per population – every round.',
-  'Fehlt 🔬, zahlen Münzen 2:1. Danach wachsen, bis nichts mehr geht.': 'If 🔬 runs short, coins pay 2:1. Then grow until nothing is left.',
-  'Mit Belagerungsmaschinen greift jede deiner Armeen Städte mit 3 mehr an.': 'With siege engines each of your armies attacks cities with 3 more.',
-  'Mit Keramik wächst jede Stadt bis zu zweimal pro Runde.': 'With Pottery every city grows up to twice per round.',
-  'Schrift zahlt sich jede Runde aus – mit jeder Bevölkerung mehr.': 'Writing pays off every round – more with every population point.',
-  'Was übrig bleibt, verfällt am Zugende.': 'Whatever is left over is lost at the end of the turn.',
-  'England greift am Ende seines Zugs wieder an – du siehst den Kampf.': 'England attacks again at the end of its turn – you will see the fight.',
-  'Die englische Armee ist schon fort.': 'The English army is already gone.',
-  'Deine Stadt hat gehalten (Angriff %s, Verteidigung %s), die Belagerung ist gebrochen. Die englische Armee steht aber noch da.':
-    'Your city held (attack %s, defense %s), the siege is broken. But the English army is still there.',
-  'Die englische Armee steht noch neben deiner Stadt.': 'The English army is still next to your city.',
-  'Zerstöre die englische Armee: zwei deiner Armeen daneben und mehr ⚔︎ Macht als England.':
-    'Destroy the English army: two of your armies next to it and more ⚔︎ power than England.',
-  'Neben ihr: <b>%s/2</b> · Macht <b>%s</b> gegen <b>%s</b>': 'Next to it: <b>%s/2</b> · power <b>%s</b> against <b>%s</b>',
-  'Dank <b>Taktik</b> aus Runde 1 reichen zwei beliebige Seiten. Baue eine zweite Armee, stell sie daneben und kauf Macht – deine hat sich zu Zugbeginn halbiert.':
-    'Thanks to <b>Tactics</b> from round 1, any two sides will do. Build a second army, put it next to it and buy power – yours was halved at the start of the turn.',
-  'Zwei Armeen reichen.': 'Two armies are enough.',
-  'Von dort käme die Armee in diesem Zug nicht zur englischen.': 'From there the army would not reach the English one this turn.',
-  'Zieh die Armee direkt neben die englische.': 'Move the army right next to the English one.',
-  'Nicht neben Englands Stadt – hier geht es nur um die Armee.': 'Not next to England\'s city – this is only about the army.',
-  'Erst beide Armeen in Stellung – sonst fehlen dir womöglich die Münzen für die zweite.':
-    'First get both armies into position – otherwise you may lack the coins for the second one.',
-  'Die englische Armee stünde noch – und griffe wieder an.': 'The English army would still be standing – and would attack again.',
-  'Flankiert wird am Ende deines Zugs – dann ist die Armee weg. Städte lassen sich nicht flankieren, die muss man belagern.':
-    'Flanking happens at the end of your turn – then the army is gone. Cities cannot be flanked, they have to be besieged.',
-  '<b>Eisenverarbeitung</b> (Militär): Zu Beginn deines Zugs verfällt dann nur ein Drittel deiner Macht statt der Hälfte – und Macht entscheidet jeden Kampf.':
-    '<b>Ironworking</b> (Military): at the start of your turn only a third of your power then decays instead of half – and power decides every fight.',
-  '<b>Demokratie</b> (Spezial) öffnet das Mittelalter in Spezial – dort liegt die <b>Theologie</b>, die deine Siegschwelle senkt.':
-    '<b>Democracy</b> (Special) opens the Middle Ages in Special – that is where <b>Theology</b> lies, which lowers your victory threshold.',
-  '<b>Papier</b> (Forschung, Mittelalter): +1 🔬 je Grasland – und es öffnet die Industrialisierung in der Forschung.':
-    '<b>Paper</b> (Research, Middle Ages): +1 🔬 per grassland – and it opens the Industrial Age in Research.',
-  'Deine Macht hält jetzt länger.': 'Your power now lasts longer.',
-  'Neu ausgewürfelt – %s, %s: %s. Der Rest fehlt in dieser Partie.': 'Newly rolled – %s, %s: %s. The rest is missing in this game.',
-  'Am Ende deines Zugs wird flankiert.': 'Flanking happens at the end of your turn.',
-
-  /* --- Erstes Spiel: die drei Wege (Wahl auf der Seite vor der Partie; im Panel nur für
-     Spielstände von v92 ohne Weg) */
-  'Wähle deinen Weg zum Sieg.': 'Choose your path to victory.',
-  'Erobere Englands Hauptstadt – das Spiel endet sofort.': 'Conquer England\'s capital – the game ends at once.',
-  'Eine Stadt fällt, wenn dein Angriff in <b>zwei deiner Züge hintereinander</b> höher ist als ihre Verteidigung. Fällt die Hauptstadt, ist das Spiel sofort vorbei.':
-    'A city falls when your attack is higher than its defense in <b>two of your turns in a row</b>. If the capital falls, the game is over at once.',
-  'Im letzten Zug reichte es nicht: Angriff %s, Verteidigung %s.': 'Last turn it was not enough: attack %s, defense %s.',
-  'Belagere Englands Hauptstadt: Am Ende deines Zugs muss dein Angriff höher sein als ihre Verteidigung.':
-    'Besiege England\'s capital: at the end of your turn, your attack must be higher than its defense.',
-  'Angriff <b>%s</b> · Verteidigung <b>%s</b>': 'Attack <b>%s</b> · defense <b>%s</b>',
-  'Dein Angriff reicht noch nicht: Angriff %s, Verteidigung %s.': 'Your attack is not enough yet: attack %s, defense %s.',
-  '<b>Belagerungsmaschinen</b> geben +3 Angriff gegen Städte, und jede Armee neben der Stadt greift mit an. Verteidigung: Bevölkerung + Englands Macht für jede englische Armee daneben – in der Hauptstadt doppelt.':
-    '<b>Siege engines</b> give +3 attack against cities, and every army next to the city joins the attack. Defense: population + England\'s power for each English army next to it – doubled in the capital.',
-  'Belagerung 1 von 2. Noch ein Zug, und die Stadt gehört dir.': 'Siege 1 of 2. One more turn and the city is yours.',
-  'England hat nachgerüstet – und deine Macht hat zu Zugbeginn 1/%s verloren.': 'England has rearmed – and your power lost 1/%s at the start of your turn.',
-  'Sei am Ende dieses Zugs wieder stärker als Englands Hauptstadt.': 'Be stronger than England\'s capital again at the end of this turn.',
-  'Angriff je Armee = deine Macht + 3 (Belagerungsmaschinen).': 'Attack per army = your power + 3 (siege engines).',
-  'Angriff je Armee = deine Macht – mit Belagerungsmaschinen 3 mehr.': 'Attack per army = your power – 3 more with siege engines.',
-  'Kauf Macht, bis dein Angriff höher ist als die Verteidigung – oder hol eine zweite Armee dazu.':
-    'Buy power until your attack is higher than the defense – or bring in a second army.',
-  'Am Ende einer Runde brauchst du <b>mehr als %s</b> der Weltbevölkerung – im Duell. Mit <b>Theologie</b> reichen mehr als %s.':
-    'At the end of a round you need <b>more than %s</b> of the world population – in a duel. With <b>Theology</b>, more than %s will do.',
-  'Erforsche Theologie.': 'Research Theology.',
-  'Theologie liegt im Feld Spezial im Mittelalter. Dieses Zeitalter öffnet sich mit einer Technologie der Antike im selben Feld: <b>Demokratie</b>.':
-    'Theology is in the Special field, Middle Ages. That age opens with a technology of Antiquity in the same field: <b>Democracy</b>.',
-  'Jetzt reichen dir mehr als %s. Deinen Anteil zeigt die Kopfzeile.': 'Now more than %s will do. The header shows your share.',
-  'Jede Stadt, die wächst oder neu entsteht, bringt dir Bevölkerung. Geprüft wird am Ende jeder Runde, nach Englands Zug.':
-    'Every city that grows or is founded brings you population. It is checked at the end of every round, after England\'s turn.',
-  'Hab am Ende einer Runde mehr als %s der Weltbevölkerung.': 'Have more than %s of the world population at the end of a round.',
-  'Du: <b>%s von %s</b> (%s %) · nötig: mehr als %s %': 'You: <b>%s of %s</b> (%s %) · needed: more than %s %',
-  'Lass alle Städte wachsen (<b>Fähigkeiten</b> → <b>Alle Städte wachsen</b>) und gründe neue. Mit <b>Keramik</b> wächst jede Stadt zweimal pro Runde. Wird Nahrung knapp: <b>Landwirtschaft</b>.':
-    'Let all cities grow (<b>Abilities</b> → <b>Grow all cities</b>) and found new ones. With <b>Pottery</b> every city grows twice per round. If food gets short: <b>Agriculture</b>.',
-  'Die <b>Singularität</b> kostet dich %s 🔬 – bezahlt in einem einzigen Zug – und verlangt in <b>jedem der vier Felder</b> eine Technologie der Moderne.':
-    'The <b>Singularity</b> costs you %s 🔬 – paid in a single turn – and requires a technology of the Modern Age in <b>each of the four fields</b>.',
-  'Mach Forschung billiger: Erforsche die Wissenschaftliche Methode.': 'Make research cheaper: research the Scientific method.',
-  'Sie liegt in Forschung, Industrialisierung. Dieses Zeitalter öffnet sich mit einer Forschungstechnologie des Mittelalters, etwa <b>Papier</b>. Danach kostet jede Technologie 2 bis 10 weniger.':
-    'It is in Research, Industrial Age. That age opens with a research technology of the Middle Ages, such as <b>Paper</b>. After that every technology costs 2 to 10 less.',
-  'Ab jetzt ist jede Technologie billiger – die Singularität kostet nur noch %s 🔬.':
-    'From now on every technology is cheaper – the Singularity costs only %s 🔬.',
-  'Jedes Zeitalter öffnet das nächste im selben Feld. Je mehr 🔬 du einnimmst, desto schneller geht es.':
-    'Each age opens the next one in the same field. The more 🔬 you earn, the faster it goes.',
-  'Erforsche in jedem der vier Felder eine Technologie der Moderne.': 'Research a technology of the Modern Age in each of the four fields.',
-  'Erst das Einkommen: <b>Universitätswesen</b> (+2 🔬 je Bevölkerung), <b>Biologie</b> (+2 🔬 je Grasland), neue Städte bei Gebirge und Wald. Dann in jedem Feld Zeitalter für Zeitalter weiter.':
-    'Income first: <b>Universities</b> (+2 🔬 per population), <b>Biology</b> (+2 🔬 per grassland), new cities near mountains and forest. Then age by age in every field.',
-  'Alle vier Felder haben die Moderne erreicht.': 'All four fields have reached the Modern Age.',
-  'Sparen geht nicht – Wissenschaft verfällt am Zugende. Reicht es nicht, steigere dein Einkommen und versuch es nächste Runde.':
-    'Saving up does not work – science is lost at the end of the turn. If it is not enough, raise your income and try next round.',
-  'Erforsche die Singularität.': 'Research the Singularity.',
-  'Verfügbar: <b>%s</b> von <b>%s</b> 🔬': 'Available: <b>%s</b> of <b>%s</b> 🔬',
-  'Sie steht ganz unten im Technologiebogen. Münzen zählen 2:1 mit.': 'It is at the very bottom of the technology board. Coins count 2:1.',
-  'Angemeldet! Ein Forschungssieg zählt erst am Ende der Runde – England zieht noch einmal.':
-    'Claimed! A research victory only counts at the end of the round – England moves once more.',
 
   /* --- v102: Menü, Aufbau, Kopfzeile, Blätter, Spielarten in den Regeln */
   'Regeln': 'Rules',
@@ -1595,20 +1294,151 @@ const UI_EN = {
   'Einkommen sofort einsammeln': 'Collect income now',
   'einmal je Partie, zusätzlich zum Einkommen zu Zugbeginn': 'once per game, in addition to the income at the start of your turn',
   'In Runde %s eingesammelt.': 'Collected in round %s.',
-  // v113: vereinfachtes Spiel
-  'Vereinfachtes Spiel': 'Simplified game',
-  'Forschung & Produktion': 'Research & Production',
-  'Militär & Spezial': 'Military & Special',
-  'Zufallskarte (%s × %s)': 'Random map (%s × %s)',
-  'Bewegung': 'Movement',
-  'Sieg: Singularität · gegnerische Hauptstadt. Die eroberte Hauptstadt beendet das Spiel sofort, die Singularität am Rundenende – erforschen beide sie in derselben Runde, entscheiden Punkte (Bevölkerung + Technologien).':
-    'Victory: Singularity · an enemy capital. Capturing the capital ends the game at once, the Singularity at the end of the round – if both research it in the same round, points decide (population + technologies).',
-  'Startausgleich: Wer als Zweiter zieht, bekommt im ersten Zug %s Münzen dazu.':
-    'Starting compensation: whoever moves second gets %s extra coins on their first turn.',
-  'Die Nahrungsproduktion darf nicht negativ werden: Wachstum wird blockiert, sobald das Einkommen dadurch unter 0 fiele.':
-    'Food production must not go negative: growth is blocked as soon as income would fall below 0.',
-  'Ertragstechnologien nennen, was ein Feld bzw. jede Bevölkerung damit insgesamt bringt. Für dasselbe Gelände und denselben Ertrag zählt nur die beste: Mit Papier bringt Grasland 1 Wissenschaft, mit Biologie 2 – auch mit beiden.':
-    'Yield technologies state what a tile, or each population, then yields in total. For the same terrain and the same yield only the best one counts: with Paper grassland yields 1 science, with Biology 2 – even with both.',
+
+  /* --- v117: Erstes Spiel, die vier Stufen (js/lehrgang.js, js/ui/lehrgang.js); v118: Spielende */
+  'Weiter: %s. %s': 'Next: %s. %s',
+  'Forschung und Expansion': 'Research and expansion',
+  'Wachstum und Wirtschaftssieg': 'Growth and economic victory',
+  'OK': 'OK',
+  'In dieser Partie wachsen Städte nicht.': 'Cities don\'t grow in this game.',
+  'In dieser Partie gibt es keine Armeen.': 'There are no armies in this game.',
+  'In dieser Partie gibt es keine Macht.': 'There is no power in this game.',
+  'Bevölkerung %s': 'Population %s',
+  'Handelsroute +%s': 'Trade route +%s',
+  'die Hälfte': 'half',
+  'ein Drittel': 'a third',
+  'ein Viertel': 'a quarter',
+  'ein Sechstel': 'a sixth',
+  'für das Doppelte ihrer Kosten in Münzen': 'for twice its cost in coins',
+  'für ihre Kosten in Münzen': 'for its cost in coins',
+  'kostenlos': 'for free',
+  // die Popups der Stufen
+  'von Griechenland': 'of Greece',
+  'von England': 'of England',
+  'von Russland': 'of Russia',
+  'des Wikingerreichs': 'of the Vikings',
+  'Du bist das Oberhaupt %s und führst dein Volk von der Steinzeit bis zur Singularität.':
+    'You are the leader %s and will lead your people from the Stone Age to the Singularity.',
+  'Gründe als Erstes eine zweite Stadt.': 'Start by founding a second city.',
+  'Die Chips zeigen, was ein Feld bringt: blau Wissenschaft, grün Nahrung, gold Münzen. Eine Stadt bekommt den Ertrag der sechs Felder um sie herum.':
+    'The chips show what a tile yields: blue science, green food, gold coins. A city gets the yields of the six tiles around it.',
+  'Die Zahl ist der Preis einer neuen Stadt dort, in Nahrung: %s für deine zweite Stadt (danach %s, %s, %s …) plus die Schritte von deiner Hauptstadt. Rot: reicht diesen Zug nicht.':
+    'The number is the price of a new city there, in food: %s for your second city (then %s, %s, %s …) plus the steps from your capital. Red: not enough this turn.',
+  'Technologien gehören zu einem Feld – hier %s und %s – und zu einem von vier Zeitaltern. Ob eine Technologie verfügbar ist, entscheidet ein Würfel, sobald ihr Zeitalter offen ist: 50 zu 50 – je Feld und Zeitalter aber mindestens eine. Blasse Kacheln sind (noch) nicht verfügbar.':
+    'Technologies belong to a field – here %s and %s – and to one of four ages. Whether a technology is available is decided by a die once its age is open: 50/50 – but at least one per field and age. Faded tiles are not available (yet).',
+  'Jedes Feld ist eine Leiter: Deine erste Technologie eines Zeitalters öffnet das nächste Zeitalter in diesem Feld.':
+    'Each field is a ladder: your first technology of an age opens the next age in that field.',
+  'Die Technologien hier steigern Erträge: „%s“ heißt, jeder Wald um deine Städte bringt jetzt 1 Wissenschaft. Für dasselbe Gelände und denselben Ertrag zählt nur die beste.':
+    'The technologies here raise yields: “%s” means every forest around your cities now brings 1 science. For the same terrain and yield only the best one counts.',
+  'Fehlt Nahrung oder Wissenschaft, springen Münzen ein: %s Münzen zahlen 1 Nahrung oder 1 Wissenschaft. Das Spiel tauscht von selbst – %s zeigt, was tatsächlich abgeht.':
+    'If food or science runs short, coins step in: %s coins pay for 1 food or 1 science. The game converts by itself – %s shows what will actually be paid.',
+  'Diesen Zug reicht es für nichts mehr. Beende deinen Zug – Übriges verfällt, und der nächste Zug bringt neues Einkommen.':
+    'There is nothing left you can afford this turn. End your turn – leftovers expire, and the next turn brings new income.',
+  'Gründe weiter Städte und forsche weiter. Die Singularität bringt dir den Sieg. Viel Glück!':
+    'Keep founding cities and researching. The Singularity wins you the game. Good luck!',
+  'Deine Städte können jetzt wachsen: einmal je Zug um 1 Bevölkerung. Jede Bevölkerung bringt 1 Wissenschaft und 1 Münze, isst aber 1 Nahrung.':
+    'Your cities can now grow: by 1 population once per turn. Each population brings 1 science and 1 coin but eats 1 food.',
+  'Neu ist der Wirtschaftssieg: Hast du am Ende einer Runde mehr als %s der Weltbevölkerung, gewinnst du.':
+    'Also new: the economic victory – if you have more than %s of the world population at the end of a round, you win.',
+  'Im Technologiebogen warten außerdem neue Technologien – entdecke sie und probiere sie aus.':
+    'The technology board also holds new technologies – discover them and try them out.',
+  'Wachsen kostet je Bevölkerung, die die Stadt schon hat, 1 Nahrung und 1 Münze – je größer die Stadt, desto teurer.':
+    'Growing costs 1 food and 1 coin for each population the city already has – the bigger the city, the more expensive.',
+  'Und dein Nahrungseinkommen darf nicht unter 0 fallen: Würde es das, wächst keine Stadt mehr.':
+    'And your food income must not drop below 0: if it would, no city can grow.',
+  'Armeen kämpfen am Ende des Zugs ihres Reichs.': 'Armies fight at the end of their empire\'s turn.',
+  '<b>Gegen Städte:</b> Jede Armee neben einer gegnerischen Stadt greift mit der Macht ihres Reichs an. Ist der Angriff größer als die Verteidigung – die Bevölkerung plus die Macht jeder verteidigenden Armee daneben, in der Hauptstadt doppelt –, ist die Stadt belagert. Gewinnst du zweimal in Folge, gehört sie dir.':
+    '<b>Against cities:</b> every army next to an enemy city attacks with its empire\'s power. If the attack is greater than the defense – the population plus the power of each defending army next to it, doubled in a capital – the city is under siege. Win twice in a row and it is yours.',
+  '<b>Gegen Armeen:</b> Stehen zwei deiner Armeen auf gegenüberliegenden Seiten einer gegnerischen Armee und ist deine Macht größer als die ihres Reichs, wird sie zerstört – sie ist flankiert.':
+    '<b>Against armies:</b> if two of your armies stand on opposite sides of an enemy army and your power is greater than its empire\'s, it is destroyed – it has been flanked.',
+  'Eroberst du die gegnerische Hauptstadt, gewinnst du sofort: der Militärsieg.':
+    'Conquer the enemy capital and you win at once: the military victory.',
+  'Der Technologiebogen hat jetzt ein drittes Feld: %s. Viel Glück!': 'The technology board now has a third field: %s. Good luck!',
+  'Diese Armee ist deine militärische Präsenz auf der Karte. Eigene Stärke hat sie nicht: Sie kämpft mit deiner Macht ⚔︎ – im Moment %s.':
+    'This army is your military presence on the map. It has no strength of its own: it fights with your power ⚔︎ – right now %s.',
+  'Macht kaufst du mit Münzen unter „Macht“, %s Münzen je Punkt. Zu Beginn jedes deiner Züge verlierst du %s davon.':
+    'You buy power with coins under “Power”, %s coins each. At the start of each of your turns you lose %s of it.',
+  'Macht wirkt nur über Armeen – ohne Armee bringt sie nichts. Baue zuerst eine Armee in einer deiner Städte.':
+    'Power only works through armies – without an army it does nothing. First build an army in one of your cities.',
+  '%s greift %s an: Angriff %s gegen Verteidigung %s. Ist %s im nächsten Zug wieder stärker, fällt die Stadt.':
+    '%s is attacking %s: attack %s against defense %s. If %s is stronger again next turn, the city falls.',
+  '%s hat %s angegriffen: Angriff %s gegen Verteidigung %s – deine Verteidigung hat gehalten. Zwei Siege in Folge nähmen die Stadt aber ein.':
+    '%s attacked %s: attack %s against defense %s – your defense held. But two wins in a row would take the city.',
+  'So wehrst du dich: Zieh Armeen neben die Stadt und kaufe Macht – jede Armee daneben zählt deine Macht zur Verteidigung. Oder flankiere den Angreifer und zerstöre ihn.':
+    'How to fight back: move armies next to the city and buy power – each army next to it adds your power to the defense. Or flank the attacker and destroy it.',
+  '%s hat deine Armee flankiert – von zwei Seiten zugleich.': '%s flanked your army – from two sides at once.',
+  'Die Macht von %s (%s) war größer als deine (%s), deshalb ist deine Armee zerstört.':
+    'The power of %s (%s) was greater than yours (%s), so your army was destroyed.',
+  'Deine Macht (%s) war mindestens so groß wie die von %s (%s), deshalb hat deine Armee gehalten.':
+    'Your power (%s) was at least as great as that of %s (%s), so your army held.',
+  'Jede Zivilisation hat eine Fähigkeit. Du spielst England mit %s: Jede Stadt am Meer bringt +%s Wissenschaft, Nahrung und Münzen.':
+    'Every civilization has an ability. You play England with %s: every city next to the sea brings +%s science, food and coins.',
+  'Vor der Partie legst du dein Startplättchen: „%s“ wechselt seine Lage, ein Tipp auf ein markiertes Feld setzt deine Hauptstadt. Mit %s lohnt sich eine Hauptstadt am Meer.':
+    'Before the game you place your starting tile: “%s” turns it, and tapping a highlighted tile sets your capital. With %s, a capital by the sea pays off.',
+  'Die Fähigkeiten aller Reiche siehst du unter „%s“ – hier unten und im Spiel über den Namen deines Reichs oben links.':
+    'You can see every empire\'s ability under “%s” – down here, and in the game via your empire\'s name at the top left.',
+  'Der Technologiebogen hat jetzt sein viertes und letztes Feld: %s. Darin stecken viele Sonderwirkungen – billigere Armeen, eine niedrigere Schwelle für den Wirtschaftssieg, weniger Verlust beim Erobern, Spionage und mehr.':
+    'The technology board now has its fourth and final field: %s. It holds many special effects – cheaper armies, a lower threshold for the economic victory, smaller losses when conquering, spying and more.',
+  // die Erklärungen der neuen Technologien
+  'Ab jetzt reicht beim Würfeln um die Verfügbarkeit eine 3 statt einer 4 – in jedem Zeitalter, das du von jetzt an öffnest, ist jede Technologie mit 2/3 statt 1/2 Chance verfügbar.':
+    'From now on a 3 instead of a 4 is enough on the availability roll – in every age you open from now on, each technology is available with a 2/3 instead of a 1/2 chance.',
+  'Wissenschaft kann jetzt Münzen bezahlen, 1 zu 1.': 'Science can now pay for coins, 1 for 1.',
+  'Jede Technologie kostet jetzt weniger: %s in der Antike, %s im Mittelalter, %s in der Industrialisierung, %s in der Moderne und %s bei der Singularität.':
+    'Every technology now costs less: %s in Antiquity, %s in the Middle Ages, %s in the Industrial Age, %s in the Modern Age and %s for the Singularity.',
+  'Münzen bezahlen Wissenschaft jetzt %s zu 1 statt %s zu 1.': 'Coins now pay for science %s for 1 instead of %s for 1.',
+  'Je %s Wissenschaft deines Einkommens bringen zusätzlich 1 Nahrung. Und zu Zugbeginn kann Wissenschaft deine Bevölkerung ernähren, 1 zu 1 – Wachstum endet dann nicht mehr bei 0 Nahrung.':
+    'Every %s science of your income also brings 1 food. And at the start of your turn, science can feed your population 1 for 1 – growth then no longer stops at 0 food.',
+  'Tippe auf ein Feld zwischen deinen Städten und baue dort für 1 Münze eine Straße. Verbindet eine durchgehende Straße eine Stadt mit deiner Hauptstadt, bringt diese Handelsroute jeden Zug +%s Wissenschaft, Nahrung und Münzen.':
+    'Tap a tile between your cities and build a road there for 1 coin. Once an unbroken road connects a city with your capital, this trade route brings +%s science, food and coins every turn.',
+  'Jede Stadt kann jetzt einmal mehr je Zug wachsen.': 'Each city can now grow one more time per turn.',
+  'Münzen bezahlen Nahrung jetzt %s zu 1 statt %s zu 1.': 'Coins now pay for food %s for 1 instead of %s for 1.',
+  'Jede Stadt kann jetzt einmal mehr je Zug wachsen – kostenlos.': 'Each city can now grow one more time per turn – for free.',
+  'Eisenbahnen baust du wie Straßen, für 2 Münzen (auf einer Straße für 1). Verbindet eine durchgehende Eisenbahn eine Stadt mit deiner Hauptstadt, bringt diese Handelsroute jeden Zug +%s statt +%s Wissenschaft, Nahrung und Münzen.':
+    'You build railways like roads, for 2 coins (1 on a road). Once an unbroken railway connects a city with your capital, this trade route brings +%s instead of +%s science, food and coins every turn.',
+  'Wachsen kostet keine Münzen mehr, und jede Stadt kann einmal mehr je Zug wachsen.':
+    'Growing no longer costs coins, and each city can grow one more time per turn.',
+  'Zum Flankieren brauchst du keine gegenüberliegenden Seiten mehr: Zwei beliebige deiner Armeen neben einer gegnerischen Armee genügen.':
+    'Flanking no longer needs opposite sides: any two of your armies next to an enemy army will do.',
+  'Zu Beginn deines Zugs verlierst du jetzt nur noch %s deiner Macht statt %s.':
+    'At the start of your turn you now lose only %s of your power instead of %s.',
+  'Jede deiner Armeen greift Städte jetzt mit %s mehr an.': 'Each of your armies now attacks cities with %s more.',
+  'Jede deiner Städte verteidigt jetzt mit %s mehr – deine Hauptstadt mit %s.': 'Each of your cities now defends with %s more – your capital with %s.',
+  'In jeder deiner Städte steht jetzt eine unbewegliche Armee: Sie zählt deine Macht zur Verteidigung der Stadt und flankiert gegnerische Armeen neben ihr mit.':
+    'Each of your cities now holds an immobile army: it adds your power to the city\'s defense and helps flank enemy armies next to it.',
+  'Macht kostet jetzt %s statt %s Münzen.': 'Power now costs %s instead of %s coins.',
+  'Deine Armeen haben jetzt eine Kontrollzone: Eine gegnerische Armee, die ein Feld daneben betritt, muss dort für diesen Zug anhalten.':
+    'Your armies now have a zone of control: an enemy army that enters a tile next to one must stop there for this turn.',
+  'Deine Armeen ziehen jetzt %s statt %s Felder weit – auch auf das und über das Meer.':
+    'Your armies now move %s instead of %s tiles – also onto and across the sea.',
+  'Deine Armeen greifen Städte jetzt mit doppelter Stärke an.': 'Your armies now attack cities with double strength.',
+  'Deine Städte verteidigen jetzt mit %s mehr je Bevölkerung.': 'Your cities now defend with %s more per population.',
+  'Deine Armeen ziehen jetzt %s Felder weit und überfliegen alle Hindernisse – auch gegnerische Armeen und Städte; nur anhalten dürfen sie dort nicht.':
+    'Your armies now move %s tiles and fly over every obstacle – even enemy armies and cities; they just cannot stop there.',
+  'Deine Armeen reichen jetzt zwei Ringe weit: Sie greifen an, verteidigen und flankieren aus bis zu 2 Feldern Entfernung.':
+    'Your armies now reach two rings: they attack, defend and flank from up to 2 tiles away.',
+  'Einmal je Runde kannst du auf ein beliebiges Feld tippen und einen Atomschlag auslösen: Alle Armeen darauf und ringsum werden zerstört – auch deine.':
+    'Once per round you can tap any tile and launch a nuclear strike: all armies on it and around it are destroyed – yours too.',
+  'Deine Armeen können jetzt übers Meer ziehen (anhalten dürfen sie dort nicht), und neue Städte lassen sich übers Meer erreichen.':
+    'Your armies can now move across the sea (but not stop there), and new cities can be reached across the sea.',
+  'Armeen kosten jetzt %s statt %s Münzen je Armee – deine nächste %s statt %s.':
+    'Armies now cost %s instead of %s coins per army – your next one %s instead of %s.',
+  'Jede Stadt mit mindestens 2 Bevölkerung kann einmal je Zug 1 Bevölkerung für %s Münzen opfern (Stadt antippen). Mit deiner ersten Technologie der Moderne ist damit Schluss.':
+    'Once per turn, every city with at least 2 population can sacrifice 1 population for %s coins (tap the city). Your first Modern Age technology ends this.',
+  'Eine eroberte Stadt verliert jetzt keine Bevölkerung mehr.': 'A conquered city now loses no population at all.',
+  'Eine eroberte Stadt verliert jetzt nur %s statt %s Bevölkerung.': 'A conquered city now loses only %s instead of %s population.',
+  'Einmal je Runde kannst du eine Technologie kopieren, die ein anderes Reich hat – %s (unter „Fähigkeiten“).':
+    'Once per round you can copy a technology another empire has – %s (under “Abilities”).',
+  'Deine Hauptstadt bringt jetzt das Doppelte – samt ihrem Umland und den Handelsrouten.':
+    'Your capital now yields double – including the tiles around it and your trade routes.',
+  'Neue Städte kosten jetzt nichts mehr für die Entfernung zur Hauptstadt.': 'New cities no longer cost anything for their distance from your capital.',
+  'Für den Wirtschaftssieg reicht jetzt mehr als %s der Weltbevölkerung statt %s.':
+    'The economic victory now needs only more than %s of the world population instead of %s.',
+  '%s-mal je Runde kannst du ein herrenloses Feld kostenlos beanspruchen (antippen): Es bringt dir dann seinen Ertrag, und dort darfst du auch ohne Weg gründen.':
+    '%s times per round you can claim an unowned tile for free (tap it): it then yields for you, and you may found a city there even without a path.',
+  'Zu Beginn deines Zugs können Münzen deine Bevölkerung ernähren: 1 Münze ernährt %s. Wachstum endet dann nicht mehr bei 0 Nahrung.':
+    'At the start of your turn, coins can feed your population: 1 coin feeds %s. Growth then no longer stops at 0 food.',
+  'Je 2 Bevölkerung in deinem ganzen Reich bringen jetzt +1 Wissenschaft, Nahrung und Münzen.':
+    'Every 2 population in your whole empire now brings +1 science, food and coins.',
 };
 const MISSING = new Set();
 /* Übersetzt einen deutschen Satz. Platzhalter `%s` werden der Reihe nach ersetzt. */
