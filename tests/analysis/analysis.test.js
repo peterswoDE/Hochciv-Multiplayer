@@ -160,6 +160,21 @@ async function live(browser, errors, user) {
     await page.waitForFunction(() => AN.cur !== 0);
     const after = await page.evaluate(() => ({ cur: S.cur, round: S.round }));
     ok(after.cur !== before.cur || after.round !== before.round, 'board: „Zug beenden" plays the turn change', `${before.round}:${before.cur} → ${after.round}:${after.cur}`);
+    // another seat on turn: the tech sheet is its own, to research with – not the player's view from the game
+    const sheet = await page.evaluate(() => {
+        const other = S.cur !== MP.playerIndex;
+        S.players[S.cur].res.sci = 99;
+        redraw();
+        techModal();
+        const r = {
+            other, viewer: viewer() === S.cur, button: !document.getElementById('a-tech').disabled,
+            title: document.getElementById('ov-title').textContent, research: !!document.querySelector('#ov-body [data-tech]'),
+        };
+        closeModal();
+        return r;
+    });
+    ok(sheet.other && sheet.viewer && sheet.button && !/nicht am Zug/.test(sheet.title) && sheet.research,
+        'board: another seat on turn researches on its own tech sheet', JSON.stringify(sheet));
     // a move the game did not have (through the game's own functions, as the sheets call them):
     // a variant at the start, with „Variante löschen"
     const variant = await page.evaluate(() => {
