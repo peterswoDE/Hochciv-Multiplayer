@@ -6,18 +6,21 @@
    node tools_gegenprobe.js <Ordner der alten Fassung>          vergleicht mit diesem Ordner
    node tools_gegenprobe.js <alt> <neu>                         vergleicht zwei beliebige Ordner
 
-   1. Partien: 39 Partien aller bestehenden Spielarten mit festem Startwert, KI und Bots – Duelle mit
+   1. Partien: 40 Partien aller bestehenden Spielarten mit festem Startwert, KI und Bots – Duelle mit
       allen zwölf Grundfähigkeiten und allen experimentellen Reichen, drei und vier Reiche auf der
       Plättchenkarte und der Originalkarte, Ereignisse, Weltwunder, alter Techtree, Marathon (gekappt),
-      Fähigkeitswahl der Plättchenkarte, die drei Wege des Ersten Spiels mit ihren Musterlösungen.
+      Fähigkeitswahl der Plättchenkarte, die vier Stufen des Ersten Spiels (KI gegen KI; seit v118 –
+      bis v117 standen hier die drei Wege des alten Ersten Spiels mit ihren Musterlösungen).
       Verglichen wird je Partie eine Prüfsumme über den Endstand und über JEDE Protokollzeile, auch die
       der Wegwerfkopien, auf denen die KI plant – so fällt schon eine andere Abwägung der KI auf.
    2. Oberfläche: je Sprache vier Spielstände mit Kopfzeile, Karte, Leiste, Technologiebogen, Welt,
       Fähigkeiten, Nahrung, Macht (samt Ringen), Regeln, Stadt- und Feldblatt, Protokoll und Spielende;
-      dazu Menü, Regeln ohne Spiel, die Seite „Erstes Spiel", der Aufbau in allen vier Spielarten, Panel
-      und Bogen des Ersten Spiels – verglichen wird das HTML.
+      dazu Menü, Regeln ohne Spiel, die Seite „Erstes Spiel", der Aufbau in allen vier Spielarten und der
+      Bogen der Stufen 1 und 3 des Ersten Spiels – verglichen wird das HTML.
    Ausgegeben wird, was sich unterscheidet (bei Ansichten die Stelle). Erwartete Unterschiede nennt man
-   selbst – in v113 genau einer: die Seite „Erstes Spiel" bekam das vereinfachte Spiel.
+   selbst – in v113 genau einer: die Seite „Erstes Spiel" bekam das vereinfachte Spiel; in v118 dieselbe
+   Seite (nur noch die vier Stufen) und die Partien und Ansichten des alten Ersten Spiels, die es nicht
+   mehr gibt.
    Braucht jsdom wie smoke.js. Laufzeit gut eine Minute je Fassung. */
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
 
@@ -77,7 +80,7 @@ function lauf(DIR, OUT) {
     .map(f => fs.readFileSync(DIR + '/' + f, 'utf8')).join('\n');
   window.eval(src + '\n;window.__get = n => eval(n); window.__set = (n, v) => eval(n + "=v");');
   const G = n => window.__get(n), SET = (n, v) => window.__set(n, v), $ = id => window.document.getElementById(id);
-  SET('FG_AUTO_MS', 0); SET('COMBAT_MS', 0); SET('ANIM_MS', 0); G('prefs').anim = 'aus';
+  SET('COMBAT_MS', 0); SET('ANIM_MS', 0); G('prefs').anim = 'aus';
   const sha = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
   let H = null;
   SET('LOG_HOOK', (S, e) => { if (H) H.update(JSON.stringify([e.c, e.m, e.r, e.seq, e.art || null]) + '\n'); });
@@ -157,19 +160,14 @@ function lauf(DIR, OUT) {
     G('pickApply')(players, D);
     return spiele(platten(players, 5800, 1, { expCivs: true, seatOrder: true }), 40);
   });
-  for (const pfad of ['militaer', 'wirtschaft', 'wissenschaft']) neu('Erstes Spiel ' + pfad, () => {
-    G('fgSetup')(pfad);
-    for (let n = 0; n < 400; n++) {
-      const st = G('fgSchritt')();
-      if (!st || st.ende) break;
-      if (st.fertig()) { G('fgVor')(); continue; }
-      st.loesung();
-      G('fgNachholen')();
-    }
-    const S = G('S');
-    SET('ui', { sel: null, army: null, mode: null, botTimer: null });
-    return S;
-  });
+  // Erstes Spiel (v117): die vier Stufen, KI gegen KI; Stufe 4 legt wie jede Plättchenkarte
+  function stufe(st, seed) {
+    const cfg = G('lehrCfg')(st, seed);
+    cfg.players = cfg.players.map(p => Object.assign({}, p, { kind: 'ki', kiLevel: p.kiLevel || 'leicht' }));
+    if (st < 4) return G('newGame')(cfg);
+    return platten(cfg.players, seed, 0, { lehr: 4, seatOrder: true, recipe: cfg.recipe });
+  }
+  for (const st of [1, 2, 3, 4]) neu('Erstes Spiel Stufe ' + st, () => spiele(stufe(st, 5900 + st), 40));
   const ergebnisse = {};
   for (const p of partien) {
     H = crypto.createHash('sha256');
@@ -214,7 +212,7 @@ function lauf(DIR, OUT) {
     G('gameOver')(); nimm(name + ' · Spielende', $('ov-body')); G('closeModal')();
     const c = $('confetti'); if (c) c.remove();
   }
-  const merk = window.localStorage.getItem('hochciv.fg');
+  const merk = window.localStorage.getItem('hochciv.lehr');
   for (const lang of ['de', 'en']) {
     G('switchLang')(lang);
     for (const [k, f] of Object.entries(staende)) zeige(lang + ' ' + k, f());
@@ -222,18 +220,22 @@ function lauf(DIR, OUT) {
     G('show')('screen-menu'); G('menuButtons')();
     nimm(lang + ' Menü', $('screen-menu'));
     G('rulesModal')(); nimm(lang + ' Regeln ohne Spiel', $('ov-body')); G('closeModal')();
-    window.localStorage.removeItem('hochciv.fg'); window.localStorage.removeItem('hochciv.einfach');
-    G('fgSeite')(); nimm(lang + ' Seite Erstes Spiel', $('ov-body')); G('closeModal')();
+    window.localStorage.removeItem('hochciv.lehr');
+    $('m-first').onclick(); nimm(lang + ' Seite Erstes Spiel', $('ov-body')); G('closeModal')();
     for (const m of ['vier', 'drei', 'duell', 'marathon']) {
       G('show')('screen-setup'); G('setupScreen')();
       $('setup-mode').querySelector(`[data-mode=${m}]`).onclick();
       nimm(lang + ' Aufbau ' + m, $('screen-setup'));
     }
   }
-  if (merk != null) window.localStorage.setItem('hochciv.fg', merk);
+  if (merk != null) window.localStorage.setItem('hochciv.lehr', merk);
   G('switchLang')('de');
-  G('fgSetup')('wirtschaft'); G('fgPanelAn')(); G('startGameScreen')();
-  nimm('Erstes Spiel · Panel', $('tut-panel'));
-  G('techModal')(); nimm('Erstes Spiel · Technologien', $('ov-body')); G('closeModal')();
+  for (const st of [1, 3]) {
+    const S = stufe(st, 5910 + st);
+    S.players[S.cur].kind = 'human';
+    SET('S', S); SET('ui', { sel: null, army: null, mode: null, botTimer: null });
+    G('show')('screen-game'); G('redraw')();
+    G('techModal')(); nimm('Erstes Spiel Stufe ' + st + ' · Technologien', $('ov-body')); G('closeModal')();
+  }
   fs.writeFileSync(OUT, JSON.stringify({ partien: ergebnisse, ansichten, fehler: fehler.concat(G('UI_ERRORS') || []) }));
 }

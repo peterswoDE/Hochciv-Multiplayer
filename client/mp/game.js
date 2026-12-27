@@ -223,8 +223,9 @@ if (originalDraftChoose) {
 // ── Monkey Patch Engine Actions ─────────────────────────────────────────────
 // The game shows its screens for the player who looks at them (viewer in ui.js) – here that is
 // always the own empire, also during other players' turns (e.g. the tech tree).
-// Spectators (playerIndex -1) see the screens of the player on turn, as in a local game.
-if (typeof viewerHook !== 'undefined') viewerHook = () => (MP.active && Number.isInteger(MP.playerIndex) && MP.playerIndex >= 0 ? MP.playerIndex : null);
+// Spectators (playerIndex -1) see the screens of the player on turn, as in a local game, and so
+// does the analysis board, where every seat is played on this device.
+if (typeof viewerHook !== 'undefined') viewerHook = () => (MP.active && !MP.onBoard() && Number.isInteger(MP.playerIndex) && MP.playerIndex >= 0 ? MP.playerIndex : null);
 // A game without that (v83, only for Korrespondenzspiele started on it) would show the tree of the
 // player on turn – there "Forschen" stays blocked while it is not your turn (CSS below).
 else document.documentElement.classList.add('mp-no-viewer');

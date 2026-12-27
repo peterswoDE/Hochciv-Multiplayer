@@ -107,9 +107,8 @@ function combatCaption(f, i, n) {
    was geschah (animMarks), darunter ein Satz (animCaption). Bis zum Ende ist alles gesperrt wie im
    Kampf (Leiste, „Zug beenden"); ein Tipp auf die Karte überspringt den Rest dieses Zugs.
    „Animationen" in den Einstellungen (prefs.anim, v95): Langsam (ab Werk), Schnell oder Keine –
-   dann die alte Fassung, das Blatt mit „Weiter" (botSheet). Das klassische Tutorial bleibt
-   immer dabei – seine Texte erklären dieses Blatt. ANIM_MS = 0 (smoke.js) spielt nichts und
-   läuft sofort weiter. */
+   dann die alte Fassung, das Blatt mit „Weiter" (botSheet). ANIM_MS = 0 (smoke.js) spielt nichts
+   und läuft sofort weiter. */
 function animAn() { return prefs.anim !== 'aus' && ANIM_MS > 0; }
 // Die alte Fassung (Blatt mit „Weiter") – nach der Einstellung „Keine"
 const animBlatt = () => prefs.anim === 'aus';
@@ -295,10 +294,8 @@ function endHumanTurn() {
   // ganz – da hilft kein Bestätigen, der Zustand ist schlicht ungültig.
   const stop = blockingIssues(S, S.cur);
   if (stop.length) { toast(stop[0]); return; }
-  // Erstes Spiel (v92): Zugende gehört zum Schritt – abgelehnt oder einmal nachgefragt
-  if (ui.fg && typeof fgZugendeOk === 'function' && !fgZugendeOk()) return;
-  // Einmal je Zug nachfragen (v109), wenn noch etwas ginge – im Ersten Spiel sagt der Text, wann
-  const warn = pendingWarnings(S, S.cur), rest = ui.fg ? { kaufbar: [], frei: [] } : unspent(S, S.cur);
+  // Einmal je Zug nachfragen (v109), wenn noch etwas ginge
+  const warn = pendingWarnings(S, S.cur), rest = unspent(S, S.cur);
   if ((warn.length || rest.kaufbar.length || rest.frei.length) && !ui.confirmedEnd) {
     ui.confirmedEnd = true;
     return endTurnAsk(warn, rest);
@@ -340,14 +337,11 @@ function runBots() {
   let rec = null;
   if (!done) {
     S.autoPlayed = { cur: S.cur, round: S.round, seq: sinceSeq };
-    // Im Ersten Spiel (v92) zieht England nach seinem Drehbuch, sonst die KI bzw. der Bot
-    const zug = () => {
-      if (S.fg && typeof fgGegnerZug === 'function') fgGegnerZug(S);
-      else if (p.kind === 'ki') kiTurn(S, S.cur); else botTurn(S, S.cur);
-    };
+    const zug = () => { if (p.kind === 'ki') kiTurn(S, S.cur); else botTurn(S, S.cur); };
     // v94: mit Animationen wird der Zug dabei aufgenommen (js/anim.js) – gerechnet wie immer
     sicher(p.kind === 'ki' ? 'KI-Zug' : 'Bot-Zug', () => { if (blatt) zug(); else rec = animAufnahme(S, zug); });
     sicher('Kampf', () => finishTurn(S, kaempfe));    // Kampf des Bots bzw. der KI, einmal pro Zug
+    lehrKaempfe(kaempfe);                             // Erstes Spiel (v117): Angriff, Flanke gegen dich
   }
   // Gespeichert wird gleich (der Zug ist gezogen, S.autoPlayed steht), gezeichnet erst nach
   // dem Nachspiel – sonst blitzte der Stand nach dem Kampf vor dem ersten Kampfbild auf.

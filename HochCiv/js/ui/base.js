@@ -30,10 +30,11 @@ function modal(title, html) {
   $('overlay').classList.remove('wide');
   $('overlay').classList.add('show');
   lockBar();
-  if (ui && ui.fg && typeof fgMarkUi === 'function') fgMarkUi();   // Erstes Spiel: offener Tipp
+  if (typeof lehrPruefen === 'function') lehrPruefen();             // Erstes Spiel (v117)
 }
 function closeModal() {
   $('overlay').classList.remove('show'); $('overlay').classList.remove('wide'); lockBar();
+  if (typeof lehrPruefen === 'function') lehrPruefen();             // Erstes Spiel (v117)
 }
 /* Ein frisch gezeigtes Blatt nimmt kurz keine Tipps an (v89). Gemeldet: „beim Öffnen von
    Fähigkeiten wachsen manchmal alle Städte" – ohne Weg, es nachzustellen. Das Öffnen selbst
@@ -79,12 +80,13 @@ function sheet(html, opts) {
   sheetCalm.key = warOffen ? sheetCalm.tapped : null;
   lockBar();
   if (machtAus && S) redraw();
-  if (ui && ui.fg && typeof fgMarkUi === 'function') fgMarkUi();   // Erstes Spiel: offener Tipp
+  if (typeof lehrPruefen === 'function') lehrPruefen();             // Erstes Spiel (v117)
 }
 function closeSheet() {
   if (ui.botLock) return;
   $('sheet').classList.remove('open'); lockBar();
   if (ui.powerView) { ui.powerView = false; if (S) redraw(); }
+  if (typeof lehrPruefen === 'function') lehrPruefen();             // Erstes Spiel (v117)
 }
 /* Die Aktionsleiste wird nur noch vom Bot-Fenster gesperrt – dort führt allein
    „Weiter" weiter. Ein normales Aktionsblatt sperrt sie NICHT mehr: es endet seit

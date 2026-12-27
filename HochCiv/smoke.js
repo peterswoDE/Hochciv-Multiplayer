@@ -49,9 +49,6 @@ const mitBots = (fn, diff = 'prinz', plaetze = null) => {
 };
 // Züge ohne Eingabe: Bots und KI (beide laufen über das Blatt mit „Weiter“)
 const AUTO = p => p.kind === 'bot' || p.kind === 'ki';
-// Das Auto-Weiterschalten im Ersten Spiel (v92) läuft in der App über setTimeout. Im Test
-// wird die Verzögerung auf 0 gesetzt, damit es synchron und damit prüfbar abläuft.
-SET('FG_AUTO_MS', 0);
 // Ebenso das Nachspielen der Kämpfe am Zugende (v90): ohne Wartezeit läuft der Zugwechsel
 // wie bisher synchron durch. Der Schritt „v90" schaltet es eigens ein.
 SET('COMBAT_MS', 0);
@@ -2293,7 +2290,7 @@ step('Drei Reiche spielen auf der Plättchenkarte', () => {
 });
 /* ============================================ Techtree (v82)
    Der frühere „alternative Techtree" ist der einzige: Mathematik 1 … Schrift 4,
-   Bewässerung 1 … Landwirtschaft 5, Chemie 11, Biologie 12, Wiss. Methode 15. Keine Zeile
+   Bewässerung (seit v119 Bergbau) 1 … Landwirtschaft 5, Chemie 11, Biologie 12, Wiss. Methode 15. Keine Zeile
    mehr im Aufbau. Der alte (bis v81 Standard) lebt nur in Partien weiter, die vor v82 mit
    ihm begonnen wurden. */
 // Spalten des Bogens: je Zeitalter vier (Forschung, Produktion, Militär, Spezial)
@@ -2336,11 +2333,11 @@ const felderBeanspruchen = n => {
   return { knoepfe, muenzen, gehoert };
 };
 const NEU_FO = ['mathematik', 'astronomie', 'philosophie', 'schrift'];
-const NEU_PR = ['bewaesserung', 'fischerei', 'rad', 'keramik', 'landwirtschaft'];
+const NEU_PR = ['bergbau', 'fischerei', 'rad', 'keramik', 'landwirtschaft'];
 // Forschung/Industrialisierung – Spalte 8 im Bogen (Zeitalter 2 × 4 Felder + Forschung)
 const NEU_FO2 = ['chemie', 'biologie', 'elektrizitaet', 'wiss_methode'];
 const ALT_FO = ['schrift', 'mathematik', 'astronomie', 'philosophie'];
-const ALT_PR = ['landwirtschaft', 'fischerei', 'rad', 'keramik', 'bewaesserung'];
+const ALT_PR = ['landwirtschaft', 'fischerei', 'rad', 'keramik', 'bergbau'];
 const ALT_FO2 = ['wiss_methode', 'chemie', 'elektrizitaet', 'biologie'];
 const vierReiche = () => {
   G('setupSetMode')('vier');
@@ -2436,11 +2433,11 @@ step('Techtree: Regelbogen mit den Kosten, kein Hinweis auf einen anderen Techtr
   const zeilen = [...$('ov-body').querySelectorAll('.rule-tech')]
     .map(d => [d.querySelector('b').textContent, d.querySelector('.c').textContent]);
   const K = G('TECH_BY_KEY'), reihe = zeilen.map(z => z[0]);
-  const kosten = ['schrift', 'mathematik', 'landwirtschaft', 'bewaesserung']
+  const kosten = ['schrift', 'mathematik', 'landwirtschaft', 'bergbau']
     .map(k => (zeilen.find(z => z[0] === K[k].n) || [])[1]).join();
   if (kosten !== '4,1,5,1') throw new Error('Regelbogen zeigt ' + kosten);
   if (reihe.indexOf(K.mathematik.n) > reihe.indexOf(K.schrift.n)) throw new Error('Regelbogen: Schrift vor Mathematik');
-  if (reihe.indexOf(K.bewaesserung.n) > reihe.indexOf(K.landwirtschaft.n)) throw new Error('Regelbogen: Landwirtschaft vor Bewässerung');
+  if (reihe.indexOf(K.bergbau.n) > reihe.indexOf(K.landwirtschaft.n)) throw new Error('Regelbogen: Landwirtschaft vor Bergbau');
   const kosten2 = ['wiss_methode', 'chemie', 'biologie']
     .map(k => (zeilen.find(z => z[0] === K[k].n) || [])[1]).join();
   if (kosten2 !== '15,11,12') throw new Error('Regelbogen zeigt für Wiss. Methode/Chemie/Biologie ' + kosten2);
@@ -2452,7 +2449,7 @@ step('Techtree: Regelbogen mit den Kosten, kein Hinweis auf einen anderen Techtr
   if (/Techtree/.test($('ov-body').textContent)) throw new Error('Weltblatt nennt einen Techtree');
   G('closeModal')();
   if (/Techtree/.test(G('S').log[0].m)) throw new Error('Protokollkopf: ' + G('S').log[0].m);
-  console.log('       Regelbogen Schrift/Mathematik/Landwirtschaft/Bewässerung: ' + kosten +
+  console.log('       Regelbogen Schrift/Mathematik/Landwirtschaft/Bergbau: ' + kosten +
     ' · Wiss. Methode/Chemie/Biologie: ' + kosten2);
 });
 step('Techtree: „Nochmal spielen" – auch ein Rezept aus v70–v81 mit altTree gibt den heutigen', () => {
@@ -4058,37 +4055,6 @@ step('Technologiebogen: im fremden Zug das eigene Reich, nur zum Ansehen', () =>
   } finally { G('__set')('viewerHook', null); G('show')('screen-menu'); }
 });
 
-/* ------------------------------------------------------------------ Erstes Spiel (v92, umgebaut v93) */
-const FG = () => G('S').fg;
-const fgId = () => G('fgSchritt')().id;
-const panelText = () => $('tut-body').textContent.replace(/\s+/g, ' ');
-// Seite vor der Partie: Weg antippen (die Seite liegt als Fenster über dem Menü bzw. dem Spielende)
-const fgSeiteWahl = pfad => {
-  if (!$('overlay').classList.contains('show') || !$('ov-body').querySelector('.fg-seite')) throw new Error('keine Seite vor der Partie');
-  $('ov-body').querySelector(`[data-pfad="${pfad}"]`).onclick();
-};
-// Spielt mit den Musterlösungen bis zum Schritt `ziel` – das Zugende über den echten Knopf
-// (samt Nachfrage) und das Bot-Blatt über „Weiter", wie ein Mensch es täte
-function fgSpieleBis(ziel) {
-  const echt = G('fgTestZug');
-  SET('fgTestZug', () => {
-    $('a-end').onclick();
-    if (G('ui').fg && G('ui').fg.frage) $('a-end').onclick();
-    let n = 0;
-    while (G('ui').botLock && n++ < 4) $('bot-next').onclick();
-  });
-  try {
-    for (let n = 0; n < 120; n++) {
-      if (G('ui').botLock) { $('bot-next').onclick(); continue; }
-      const st = G('fgSchritt')();
-      if (!st || st.id === ziel || st.ende) return st && st.id;
-      if (st.fertig()) { G('fgNachholen')(); G('redraw')(); continue; }
-      st.loesung();
-      G('redraw')();
-    }
-  } finally { SET('fgTestZug', echt); }
-  return 'abbruch';
-}
 step('v92/v102: Menü – „Erstes Spiel" rot ganz oben, „Neues Spiel" darunter; mit Spielstand „Spiel fortsetzen" rot oben', () => {
   G('show')('screen-menu');
   const gespeichert = window.localStorage.getItem('hochciv.save');
@@ -4114,230 +4080,6 @@ step('v92/v102: Menü – „Erstes Spiel" rot ganz oben, „Neues Spiel" darunt
   if (mit[0].id !== 'm-continue' || rotMit !== 'm-continue') throw new Error('mit Spielstand: ' + mit.map(b => b.id).join() + ' · rot: ' + rotMit);
   console.log('       ' + knoepfe.map(b => b.id + (b.classList.contains('primary') ? ' (rot)' : '')).join(', ') + ' · mit Spielstand: m-continue (rot) oben');
 });
-step('v93: Erstes Spiel – erst die Seite (Steinzeit, mehrere Wege), dann gleich die Wahl', () => {
-  window.localStorage.removeItem('hochciv.fg');
-  const vorher = G('S');
-  $('m-first').onclick();
-  if (G('S') !== vorher || $('screen-game').classList.contains('show')) throw new Error('Partie schon gestartet');
-  const txt = $('ov-body').textContent.replace(/\s+/g, ' ');
-  if ($('ov-title').textContent !== 'Erstes Spiel' || !/einzige Stadt in der Steinzeit/.test(txt) || !/Zeiten überdauert/.test(txt) ||
-    !/mehr als einen Weg zum Sieg/.test(txt)) throw new Error('Seite: ' + txt.slice(0, 160));
-  const wege = [...$('ov-body').querySelectorAll('[data-pfad]')].map(b => b.dataset.pfad);
-  if (wege.join() !== 'militaer,wirtschaft,wissenschaft') throw new Error('Wege: ' + wege.join());
-  if ($('ov-body').querySelector('.fg-ja')) throw new Error('schon abgehakt');
-  // Schließen ändert nichts: zurück im Menü, keine Partie
-  G('closeModal')();
-  if ($('screen-game').classList.contains('show')) throw new Error('nach dem Schließen läuft eine Partie');
-  $('m-first').onclick();
-  fgSeiteWahl('militaer');
-  console.log('       „' + txt.slice(0, 95) + '…"');
-});
-step('v92: Erstes Spiel – Start, Ziel, Tipp, Ablehnung, Hauptstadt antippen', () => {
-  const S = G('S');
-  if (!$('screen-game').classList.contains('show') || $('tut-panel').hidden) throw new Error('kein Spiel mit Panel');
-  if ($('overlay').classList.contains('show')) throw new Error('die Seite steht noch');
-  if (!window.document.body.classList.contains('fg')) throw new Error('body.fg fehlt');
-  if (S.players.map(p => p.civ + ':' + p.kind).join() !== 'griechenland:human,england:ki') throw new Error('Aufstellung');
-  if (S.fg.pfad !== 'militaer' || !/Militärsieg · Runde 1/i.test($('tut-panel').querySelector('.tut-sub').textContent)) throw new Error('Weg im Kopf: ' + $('tut-panel').querySelector('.tut-sub').textContent);
-  if (fgId() !== 'hauptstadt' || !/Ziel: Tippe deine Hauptstadt an/.test(panelText()) || !/Dein Weg: Militärsieg/.test(panelText())) throw new Error('Schritt 1: ' + panelText());
-  if (!/Tipp anzeigen/.test($('tut-next').textContent) || $('tut-next').disabled) throw new Error('Leiste');
-  // Erst etwas anderes versuchen: der Bogen geht auf, Forschen wird abgelehnt – mit Grund
-  $('a-tech').onclick();
-  const mathe = $('ov-body').querySelector('[data-tech="mathematik"]');
-  mathe.onclick();
-  if (S.players[0].techs.mathematik) throw new Error('Mathematik trotz Schiene erforscht');
-  if (!/Eins nach dem anderen/.test($('toast').textContent)) throw new Error('Meldung: ' + $('toast').textContent);
-  G('closeModal')();
-  // Tipp: Text, goldene Umrandung, Knopf danach aus
-  $('tut-next').onclick();
-  const cap = G('capitalOf')(S, 0);
-  if (!/So geht es/.test(panelText()) || !$('tut-next').disabled) throw new Error('Tipp nicht offen');
-  if (!G('fgHighlight')().some(h => h[0] === cap.r && h[1] === cap.c)) throw new Error('Hauptstadt nicht markiert');
-  G('tapHex')(cap.r, cap.c);
-  if (fgId() !== 'faehigkeit') throw new Error('nicht weiter: ' + fgId());
-  if (!$('sheet').classList.contains('open')) throw new Error('Stadtblatt zu (soll stehen bleiben)');
-  if (!$('tut-body').querySelector('.fg-gut') || !/sechs Felder/.test(panelText())) throw new Error('keine Rückmeldung');
-  $('a-abil').onclick();
-  if (fgId() !== 'gratis') throw new Error('Fähigkeiten: ' + fgId());
-  console.log('       „' + $('toast').textContent + '" · Schritt 3: ' + $('tut-title').textContent);
-});
-step('v93: Erstes Spiel – kostenlos forschen, dann der Würfel: blasse Kacheln antippen', () => {
-  const S = G('S');
-  G('closeSheet')();
-  $('a-tech').onclick();
-  $('ov-body').querySelector('[data-tech="rad"]').onclick();
-  if (S.players[0].techs.rad || !/kostet 2/.test($('toast').textContent)) throw new Error('Rad: ' + $('toast').textContent);
-  // vor dem Würfel-Schritt: eine blasse Kachel erklärt sich, zählt aber noch nicht
-  $('ov-body').querySelector('[data-blass="astronomie"]').onclick();
-  if (!/gibt es in dieser Partie nicht/.test($('toast').textContent) || S.fg.flags.blass) throw new Error('zu früh: ' + $('toast').textContent);
-  $('ov-body').querySelector('[data-tech="mathematik"]').onclick();
-  $('ov-body').querySelector('[data-tech="taktik"]').onclick();
-  // Ohne Pause (FG_AUTO_MS = 0) schließt das Weiterschalten den Bogen, bevor der Knopf ihn neu
-  // zeichnet – in der App kommt das Schließen 0,9 s später (Chromium-Prüfung).
-  G('closeModal')();
-  if (fgId() !== 'wuerfel') throw new Error('nach dem Forschen: ' + fgId());
-  if (!/Mittelalter in Forschung und Militär/.test(panelText()) || !/Forschung: 2 von 4 · Militär: 1 von 3/.test(panelText())) throw new Error('Würfel: ' + panelText());
-  $('tut-next').onclick();                                      // Tipp: die durchgefallenen leuchten
-  $('a-tech').onclick();
-  const gold = [...$('ov-body').querySelectorAll('.fg-hl')].map(b => b.dataset.blass).filter(Boolean).sort();
-  if (gold.join() !== 'alchemie,buchdruck,burgenbau,schiesspulver') throw new Error('golden: ' + gold.join());
-  if ($('ov-body').querySelector('[data-blass="papier"]') || !$('ov-body').querySelector('[data-tech="rad"]')) throw new Error('Kacheln falsch');
-  // noch nicht ausgewürfelt (Produktion, Mittelalter): erklärt, zählt nicht
-  $('ov-body').querySelector('[data-blass="segeln"]').onclick();
-  if (!/noch nicht ausgewürfelt/.test($('toast').textContent) || fgId() !== 'wuerfel') throw new Error('Segeln: ' + $('toast').textContent);
-  const w = G('fgWurf')(0, 'alchemie');
-  $('ov-body').querySelector('[data-blass="alchemie"]').onclick();
-  if (!new RegExp(`Alchemie gibt es in dieser Partie nicht: Der Würfel zeigte ${w}`).test($('toast').textContent)) throw new Error('Alchemie: ' + $('toast').textContent);
-  if (fgId() !== 'gruenden1' || $('overlay').classList.contains('show')) throw new Error('nicht weiter: ' + fgId());
-  if (!/Alchemie ist durchgefallen: Der Würfel zeigte \d/.test(panelText()) || !/50 %/.test(panelText())) throw new Error('Rückmeldung: ' + panelText());
-  console.log('       „' + $('toast').textContent + '"');
-});
-step('v92: Erstes Spiel – gründen, wachsen, Zugende, Englands Zug', () => {
-  const S = G('S');
-  $('a-found').onclick();
-  G('tapHex')(5, 6);
-  $('sheet-body').querySelector('.opt[data-label="Hier gründen"]').onclick();
-  if (G('cityAt')(S, 5, 6) || !/4 🌾/.test($('toast').textContent)) throw new Error('falscher Platz: ' + $('toast').textContent);
-  G('tapHex')(5, 5);
-  $('sheet-body').querySelector('.opt[data-label="Hier gründen"]').onclick();
-  if (!G('cityAt')(S, 5, 5) || fgId() !== 'wachsen1') throw new Error('gründen: ' + fgId());
-  const cap = G('capitalOf')(S, 0);
-  G('tapHex')(cap.r, cap.c);
-  $('sheet-body').querySelector('.opt[data-label="Bevölkerungswachstum"]').onclick();
-  if (fgId() !== 'zug1') throw new Error('wachsen: ' + fgId());
-  zugEnde();
-  if (!G('ui').botLock || !/England ist am Zug/.test($('tut-title').textContent)) throw new Error('Englands Zug: ' + $('tut-title').textContent);
-  $('bot-next').onclick();
-  if (S.round !== 2 || fgId() !== 'wachsen2' || !/in Runde 1 waren es 1, 4 und 4/.test(panelText())) throw new Error('Runde 2: ' + panelText());
-  console.log('       Runde 2 · ' + panelText().slice(0, 90));
-});
-step('v92: Erstes Spiel – alle Städte wachsen, Handelsroute, dritte Stadt, belagert', () => {
-  const S = G('S');
-  $('a-abil').onclick();
-  $('sheet-body').querySelector('.opt[data-label="Alle Städte wachsen"]').onclick();
-  if (fgId() !== 'strasse') throw new Error('wachsen: ' + fgId());
-  if (!/gut für deinen Angriff/.test(panelText())) throw new Error('Militärweg führt nicht: ' + panelText());
-  $('a-tech').onclick();
-  $('ov-body').querySelector('[data-tech="rad"]').onclick();
-  G('closeModal')();
-  G('tapHex')(4, 2);
-  $('sheet-body').querySelector('.opt[data-label="Straße bauen"]').onclick();
-  if (G('roadLevel')(S, 4, 2) || !/nicht zwischen/.test($('toast').textContent)) throw new Error('Straße abseits: ' + $('toast').textContent);
-  for (const [r, c] of [[5, 3], [5, 4]]) { G('tapHex')(r, c); $('sheet-body').querySelector('.opt[data-label="Straße bauen"]').onclick(); }
-  if (fgId() !== 'gruenden2') throw new Error('Handelsroute: ' + fgId());
-  $('a-found').onclick(); G('tapHex')(2, 3);
-  $('sheet-body').querySelector('.opt[data-label="Hier gründen"]').onclick();
-  if (fgId() !== 'zug2') throw new Error('dritte Stadt: ' + fgId());
-  zugEnde(); $('bot-next').onclick();
-  if (fgId() !== 'belagert' || !/Angriff 3 gegen Verteidigung 2/.test(panelText())) throw new Error('belagert: ' + panelText());
-  // Zugende geht nicht, solange die Stadt fiele
-  zugEnde();
-  if (S.round !== 3 || S.cur !== 0 || !/Die Stadt fiele/.test($('toast').textContent)) throw new Error('Zugende: ' + $('toast').textContent);
-  const stadt = G('cityAt')(S, 5, 5);
-  G('tapHex')(5, 5);
-  $('sheet-body').querySelector('.opt[data-label="Armee bauen"]').onclick();
-  $('sheet-body').querySelector('.opt[data-label="Armee bewegen"]').onclick();
-  G('tapHex')(4, 4);
-  if (!G('ui').army || !/direkt neben/.test($('toast').textContent)) throw new Error('Zug weg: ' + $('toast').textContent);
-  G('tapHex')(4, 6);
-  if (!G('armyAt')(S, 4, 6)) throw new Error('Armee nicht auf 4/6');
-  if (!/Verteidigung 2 · Englands Angriff 3/.test(panelText())) throw new Error('Stand: ' + panelText());
-  $('a-power').onclick();
-  $('sheet-body').querySelector('[data-n="1"]').onclick();
-  if (fgId() !== 'rest3') throw new Error('Macht: ' + fgId() + ' ' + G('defenseValue')(S, stadt));
-  console.log('       ' + panelText().slice(0, 100));
-});
-step('v93: Erstes Spiel – Runde 3 vom Weg geführt, Nachfrage beim Zugende, Flanke, Militärsieg', () => {
-  const S = G('S');
-  if (!/Ziel: Erforsche Belagerungsmaschinen/.test(panelText())) throw new Error('Runde 3, Militär: ' + panelText());
-  $('a-tech').onclick();
-  $('ov-body').querySelector('[data-tech="schrift"]').onclick();
-  if (S.players[0].techs.schrift || !/Erst Belagerungsmaschinen/.test($('toast').textContent)) throw new Error('Schrift: ' + $('toast').textContent);
-  G('closeModal')();
-  zugEnde();
-  if (S.cur !== 0 || !/Belagerungsmaschinen noch nicht erforscht/.test($('toast').textContent)) throw new Error('keine Nachfrage: ' + $('toast').textContent);
-  zugEnde();
-  $('bot-next').onclick();
-  if (S.round !== 4 || fgId() !== 'flanke') throw new Error('Runde 4: ' + fgId());
-  if (fgSpieleBis('m_belagern') !== 'm_belagern') throw new Error('bis zum Militärweg: ' + fgId());
-  fgSpieleBis('ende');
-  if (!S.over || !/^Militärsieg/.test(S.over.how) || fgId() !== 'ende') throw new Error('kein Militärsieg: ' + (S.over && S.over.how));
-  if ($('ov-title').textContent !== 'Spielende' || !/Gewonnen!/.test($('ov-body').textContent)) throw new Error('Spielende: ' + $('ov-body').textContent.slice(0, 80));
-  if (!$('ov-body').querySelector('[data-fg="anders"]') || !/Zum Menü/.test($('tut-next').textContent)) throw new Error('Knöpfe am Ende');
-  if (JSON.parse(window.localStorage.getItem('hochciv.fg')).geschafft.join() !== 'militaer') throw new Error('nicht gemerkt');
-  console.log('       ' + S.over.how + ' in Runde ' + S.round);
-});
-step('v93: Erstes Spiel – anderer Weg: die Seite wieder (Militär abgehakt), Wirtschaft, dann Forschung', () => {
-  $('ov-body').querySelector('[data-fg="anders"]').onclick();
-  if (!$('ov-body').querySelector('.fg-seite [data-pfad="militaer"] .fg-ja')) throw new Error('Militärweg nicht abgehakt');
-  fgSeiteWahl('wirtschaft');
-  let S = G('S');
-  if (S.round !== 1 || S.over || fgId() !== 'hauptstadt' || S.fg.pfad !== 'wirtschaft') throw new Error('keine neue Partie: ' + fgId());
-  fgSpieleBis('rest3');
-  if (!/Ziel: Erforsche Keramik/.test(panelText())) throw new Error('Runde 3, Wirtschaft: ' + panelText());
-  fgSpieleBis('ende');
-  S = G('S');
-  if (!S.over || !/^Wirtschaftssieg/.test(S.over.how)) throw new Error('kein Wirtschaftssieg: ' + (S.over && S.over.how));
-  $('ov-body').querySelector('[data-fg="anders"]').onclick();
-  fgSeiteWahl('wissenschaft');
-  fgSpieleBis('rest4');
-  // die Musterlösung hat Papier schon in Runde 3 mitgenommen (billig) – dann sagt das Ziel das
-  if (!/Ziel: (Erforsche Papier|Gib aus, was noch geht – Papier hast du schon)/.test(panelText())) throw new Error('Runde 4, Forschung: ' + panelText());
-  fgSpieleBis('ende');
-  S = G('S');
-  if (!S.over || !/^Forschungssieg/.test(S.over.how)) throw new Error('kein Forschungssieg: ' + (S.over && S.over.how));
-  const gemerkt = JSON.parse(window.localStorage.getItem('hochciv.fg')).geschafft.join();
-  if (gemerkt !== 'militaer,wirtschaft,wissenschaft') throw new Error('gemerkt: ' + gemerkt);
-  console.log('       Wirtschaft, Forschung: ' + S.over.how + ' in Runde ' + S.round + ' · gemerkt: ' + gemerkt);
-});
-step('v92: Erstes Spiel – fortsetzen, Englisch, beenden (England spielt als KI weiter)', () => {
-  G('closeModal')();
-  $('m-first').onclick();
-  fgSeiteWahl('militaer');
-  fgSpieleBis('belagert');
-  G('saveGame')();
-  G('show')('screen-menu');
-  G('endTutorialPanel')();
-  $('m-continue').hidden = false;
-  $('m-continue').onclick();
-  if (fgId() !== 'belagert' || $('tut-panel').hidden || !G('ui').fg) throw new Error('nicht fortgesetzt: ' + (G('S').fg && fgId()));
-  G('switchLang')('en');
-  const en = $('tut-title').textContent + ' · ' + $('tut-panel').querySelector('.tut-sub').textContent + ' · ' + panelText().slice(0, 60);
-  if (!/Under siege!/.test(en) || !/Military victory · round 3/i.test(en) || G('missingStrings')().length) throw new Error('englisch: ' + en + ' ' + G('missingStrings')().join(' | '));
-  G('switchLang')('de');
-  $('tut-quit').onclick();
-  $('fg-aus').onclick();
-  const S = G('S');
-  if (S.fg || G('ui').fg || !$('tut-panel').hidden) throw new Error('nicht beendet');
-  const r = S.round;
-  // jetzt ohne Schienen: Zugende geht, England zieht als KI
-  zugEnde();
-  if (G('ui').botLock) $('bot-next').onclick();
-  if (G('S').round !== r + 1) throw new Error('Zug ging nicht weiter: Runde ' + G('S').round);
-  console.log('       ' + en + ' · beendet, Runde ' + G('S').round + ' ohne Führung');
-});
-step('v93: Spielstand von v92 ohne Weg – das Panel fragt zuerst, dann geht es weiter', () => {
-  G('closeModal')();
-  $('m-first').onclick();
-  fgSeiteWahl('wirtschaft');
-  fgSpieleBis('w_theologie');
-  const S = G('S');
-  S.fg.pfad = null; S.fg.schritt = 'wahl'; S.fg.v = 1; S.fg.wahl = '{}';    // so sah es in v92 vor der Wahl aus
-  G('saveGame')();
-  G('show')('screen-menu');
-  G('endTutorialPanel')();
-  $('m-continue').hidden = false;
-  $('m-continue').onclick();
-  const knoepfe = [...$('tut-body').querySelectorAll('[data-pfad]')].map(b => b.dataset.pfad).join();
-  if (knoepfe !== 'militaer,wirtschaft,wissenschaft' || !/Wähle deinen Weg/.test(panelText())) throw new Error('keine Wahl im Panel: ' + panelText());
-  zugEnde();
-  if (!/Wähle deinen Weg/.test($('toast').textContent) || G('S').round !== 5) throw new Error('Zugende ohne Weg: ' + $('toast').textContent);
-  $('tut-body').querySelector('[data-pfad="wirtschaft"]').onclick();
-  if (G('S').fg.pfad !== 'wirtschaft' || fgId() !== 'w_theologie' || 'wahl' in G('S').fg) throw new Error('nach der Wahl: ' + fgId());
-  console.log('       ' + $('tut-title').textContent + ' · ' + panelText().slice(0, 70));
-  G('closeModal')();
-});
-
 /* ======================================================= v94 (v95: je Aktion eine Szene, Tempo)
    Züge von KI und Bots nachspielen statt des Blatts mit „Weiter". Oben laufen alle älteren
    Schritte mit Animationen „Keine" (wie bis v93); hier ist die Einstellung an (ab Werk
@@ -4679,35 +4421,6 @@ step('v95: Animationen „Keine" über die Einstellungen – das Blatt mit „We
     console.log(`       Keine: ${weiter}× „Weiter" · ${nachgespielt.join(' · ')} (Faktor der ersten Szene)`);
   } finally { SET('ANIM_MS', 0); G('prefs').anim = jetzt; G('store')('hochciv.prefs', G('prefs')); }
 });
-step('v94: Erstes Spiel – Englands Zug auf der Karte, das Panel sagt es, dann Runde 2', () => {
-  mitAnimation(100000, () => {
-    G('closeModal')();
-    $('m-first').onclick();
-    fgSeiteWahl('militaer');
-    if (fgSpieleBis('zug1') !== 'zug1') throw new Error('nicht bis zum Zugende: ' + fgId());
-    if (!/auf der Karte siehst du, was es tut/.test(panelText())) throw new Error('Zugende-Text: ' + panelText());
-    const S = G('S');
-    zugEnde();
-    const a = G('ui').anim;
-    if (!a || G('ui').botLock || $('sheet').classList.contains('open')) throw new Error('kein Nachspiel von Englands Zug');
-    if (!/England ist am Zug/.test($('tut-title').textContent) || !/Schau auf der Karte zu, was England tut/.test(panelText()) ||
-      !/Ein Tipp auf die Karte überspringt/.test(panelText())) throw new Error('Panel: ' + $('tut-title').textContent + ' · ' + panelText());
-    const arten = a.szenen.map(s => s.art).join();
-    if (arten !== 'gruenden,wachsen') throw new Error('Englands Szenen: ' + arten);
-    if (fgId() !== 'zug1') throw new Error('das Panel ist schon weiter: ' + fgId());
-    G('animNext')();
-    G('tapHex')(0, 0);
-    if (G('ui').anim || S.round !== 2 || fgId() !== 'wachsen2') throw new Error('Runde 2: ' + fgId() + ' / ' + S.round);
-    console.log('       Englands Zug: ' + arten + ' · danach ' + $('tut-title').textContent);
-  });
-  // ohne Wartezeit läuft das Erste Spiel mit Animationen bis zum Sieg durch, ohne Blatt
-  mitAnimation(0, () => {
-    if (fgSpieleBis('ende') !== 'ende' || !G('S').over) throw new Error('kein Ende: ' + fgId());
-    if (!/^Militärsieg/.test(G('S').over.how)) throw new Error(G('S').over.how);
-    G('closeModal')();
-  });
-});
-
 /* ======================================================= v96
    Anweisungen des Autors: Eisenbahn +4, gekaufte Felder zählen zur Hauptstadt, Kacheln ohne die
    Hinweise, was die Bürokratie mitverdoppelt (im Regelbogen bleiben sie), laufender Stand in der
@@ -5290,135 +5003,6 @@ step('v111: Venedig – Gründen erklärt sich, „Feld beanspruchen“ ohne Kol
   if (!/Immer die Plättchenkarte aus acht Dreiecken/.test(regeln)) throw new Error('Duell: nicht acht Dreiecke');
 });
 
-/* ------------------------------------------------------------------ Vereinfachtes Spiel (v113)
-   Auf der Seite „Erstes Spiel" unter der Führung abgesetzt; eine freie Partie gegen die KI auf einer
-   gespiegelten Zufallskarte, zwei Bäume, ohne Fähigkeiten und Wirtschaftssieg. */
-// Bis der Mensch dran ist: Züge der KI über das Blatt mit „Weiter" (Animationen „Keine")
-const bisMenschDran = () => {
-  for (let n = 0; n < 10 && G('isAuto')(G('P')(G('S'))) && !G('S').over; n++) {
-    if (!G('ui').botLock) G('runBots')();
-    if (G('ui').botLock) $('bot-next').onclick();
-  }
-};
-step('v113: Erstes Spiel – darunter abgesetzt „Vereinfachtes Spiel“, ohne Unterzeile; startet eine freie Partie', () => {
-  G('show')('screen-menu');
-  window.localStorage.removeItem('hochciv.einfach');
-  $('m-first').onclick();
-  const seite = $('ov-body').querySelector('.fg-seite');
-  if (!seite) throw new Error('keine Seite vor der Partie');
-  const wege = [...seite.querySelectorAll('[data-pfad]')].map(b => b.dataset.pfad);
-  if (wege.join() !== 'militaer,wirtschaft,wissenschaft') throw new Error('Wege: ' + wege.join());
-  const knopf = seite.querySelector('.fg-einfach [data-einfach]');
-  if (!knopf) throw new Error('kein Knopf');
-  if (knopf.textContent.trim() !== 'Vereinfachtes Spiel' || knopf.querySelector('small, .fg-ja')) throw new Error('Knopf: ' + knopf.innerHTML);
-  const teile = [...seite.children];
-  if (knopf.closest('.fg-wahl') || teile.indexOf(knopf.parentElement) !== teile.length - 1 || teile.indexOf(seite.querySelector('.hint')) !== teile.length - 2)
-    throw new Error('nicht abgesetzt unter dem Hinweis');
-  knopf.onclick();
-  const S = G('S');
-  if (!S.einfach || S.fg || !$('screen-game').classList.contains('show') || !$('tut-panel').hidden || $('overlay').classList.contains('show'))
-    throw new Error('keine freie vereinfachte Partie');
-  if (S.players.map(p => p.kind).join() !== 'human,ki' || S.players[1].kiLevel !== 'leicht') throw new Error('Aufstellung: ' + S.players.map(p => p.kind + ':' + p.kiLevel));
-  if (S.map.rows.length !== 10 || S.map.rows.some(z => z.length !== 16 || /[^GMB]/.test(z))) throw new Error('Karte');
-  bisMenschDran();
-  if (G('isAuto')(G('P')(S))) throw new Error('der Mensch kommt nicht dran');
-  if ($('hud-popk').style.display !== 'none') throw new Error('der Strich der Siegschwelle steht da');
-  console.log('       ' + S.players.map(p => p.civ + ' (' + p.kind + ')').join(' gegen ') + ' · ' + S.map.name);
-});
-step('v113: vereinfacht – Bogen mit zwei Bäumen, Fähigkeiten, Welt, Nahrung und Regeln ohne Fehlendes', () => {
-  G('techModal')();
-  const grid = $('ov-body').querySelector('.techgrid');
-  const koepfe = [...grid.querySelectorAll('.techcol h4')].map(h => h.textContent);
-  if (!grid.classList.contains('zwei') || koepfe.join('|') !== 'Forschung & Produktion|Militär & Spezial') throw new Error('Bäume: ' + koepfe.join('|'));
-  const kacheln = [...$('ov-body').querySelectorAll('.tech b')].map(b => b.textContent);
-  if (kacheln.length !== 38 || kacheln.some(n => /^(Taktik|Navigation|Rad|Theologie|Keramik|Mathematik)$/.test(n))) throw new Error(kacheln.length + ' Kacheln: ' + kacheln.join(', '));
-  G('closeModal')();
-  $('a-abil').onclick();
-  const blatt = $('sheet-body');
-  if (/Bots haben keine Fähigkeit/.test(blatt.textContent) || blatt.querySelector('.abil-card') || !/Alle Städte wachsen/.test(blatt.textContent))
-    throw new Error('Fähigkeiten: ' + blatt.textContent.replace(/\s+/g, ' ').slice(0, 120));
-  G('closeSheet')();
-  $('hud-civ').onclick();
-  if ($('ov-body').querySelectorAll('.civ-row').length !== 2 || /Bots haben keine Fähigkeit|ohne Ereignisse/.test($('ov-body').textContent))
-    throw new Error('Welt: ' + $('ov-body').textContent.replace(/\s+/g, ' ').slice(0, 160));
-  G('closeModal')();
-  $('hud-feed').onclick();
-  if (/Gentechnik|Massenmedien/.test($('sheet-body').textContent)) throw new Error('Nahrung nennt Gentechnik/Massenmedien');
-  G('closeSheet')();
-  G('rulesModal')();
-  const regeln = $('ov-body').textContent;
-  if (!/Forschung & Produktion/.test(regeln) || !/Militär & Spezial/.test(regeln) || !/Startausgleich: Wer als Zweiter zieht, bekommt im ersten Zug 4 Münzen/.test(regeln))
-    throw new Error('Regeln ohne die Bäume oder den Startausgleich');
-  const fremd = ['Zivilisationen', 'Straße', 'Kontrollzone', 'Weltwunder', 'Wirtschaftssieg', 'Ereignis', 'Wald', 'Fluss', 'Insel', 'Theologie', 'Spielarten']
-    .filter(w => regeln.includes(w));
-  if (fremd.length) throw new Error('Regeln nennen: ' + fremd.join(', '));
-  if ($('ov-body').querySelectorAll('table tr').length !== 5) throw new Error('Geländetabelle nicht drei Felder und Stadt');
-  G('closeModal')();
-});
-step('v113: vereinfacht – Zug beenden, die KI zieht, du bist wieder dran', () => {
-  const S = G('S'), runde = S.round;
-  zugEnde();
-  bisMenschDran();
-  if (G('S') !== S || (!S.over && (S.round !== runde + 1 || G('isAuto')(G('P')(S))))) throw new Error('Runde ' + S.round + ', am Zug ' + G('P')(S).kind);
-  if (G('UI_ERRORS').length) throw new Error(G('UI_ERRORS').join(' | '));
-  // gespeichert wie jede Partie: „Spiel fortsetzen" macht vereinfacht weiter
-  G('show')('screen-menu'); G('menuButtons')();
-  $('m-continue').onclick();
-  const L = G('S');
-  if (L === S || !L.einfach || L.round !== S.round || !$('screen-game').classList.contains('show')) throw new Error('fortgesetzt: ' + JSON.stringify([L.einfach, L.round]));
-  G('techModal')();
-  if (!$('ov-body').querySelector('.techgrid.zwei')) throw new Error('fortgesetzt ohne die zwei Bäume');
-  G('closeModal')();
-});
-step('v113: vereinfacht – Spielende: Tipp passt, „Nochmal spielen“ eine Stufe schwerer auf neuer Karte, Haken auf der Seite', () => {
-  const S = G('S'), mensch = S.players.findIndex(p => p.kind === 'human');
-  S.over = { winner: mensch, winners: [mensch], how: 'Militärsieg (Test)' };
-  S.tip = null;
-  G('gameOver')();
-  const tipp = $('ov-body').querySelector('.tip').textContent;
-  if (/Straßen|Griechenland|England|Russland|Wikinger|Wirtschaftssieg|Keramik|Taktik|Theologie/.test(tipp)) throw new Error('Tipp: ' + tipp);
-  const nochmal = $('go-again');
-  if (!nochmal || nochmal.textContent.trim() !== 'Nochmal spielen · Mittel') throw new Error('Knopf: ' + (nochmal && nochmal.textContent));
-  if (!G('einfachGewonnen')()) throw new Error('der Sieg ist nicht gemerkt');
-  const c = $('confetti'); if (c) c.remove();
-  nochmal.onclick();
-  const N = G('S');
-  if (N === S || !N.einfach || N.players.find(p => p.kind === 'ki').kiLevel !== 'mittel') throw new Error('keine neue Partie gegen Mittel');
-  if (N.map.rows.join() === S.map.rows.join()) throw new Error('dieselbe Karte');
-  G('show')('screen-menu');
-  $('m-first').onclick();
-  if (!$('ov-body').querySelector('[data-einfach] .fg-ja')) throw new Error('kein Haken am Knopf');
-  G('closeModal')();
-  console.log('       „' + tipp.replace(/^Tipp/, '').slice(0, 70) + '…"');
-});
-step('v113: vereinfacht auf Englisch – Seite, Bogen, Regeln, Welt, Blätter und Spielende übersetzt', () => {
-  G('switchLang')('en');
-  try {
-    G('clearMissing')();
-    G('show')('screen-menu');
-    $('m-first').onclick();
-    const knopf = $('ov-body').querySelector('[data-einfach]');
-    if (!/^Simplified game/.test(knopf.textContent.trim())) throw new Error('Knopf: ' + knopf.textContent);
-    knopf.onclick();
-    bisMenschDran();
-    G('techModal')();
-    const koepfe = [...$('ov-body').querySelectorAll('.techcol h4')].map(h => h.textContent).join('|');
-    if (koepfe !== 'Research & Production|Military & Special') throw new Error('Bäume: ' + koepfe);
-    G('closeModal')();
-    G('rulesModal')(); G('closeModal')();
-    $('hud-civ').onclick(); G('closeModal')();
-    $('a-abil').onclick(); G('closeSheet')();
-    $('hud-feed').onclick(); G('closeSheet')();
-    const S = G('S');
-    if (!/Random map/.test(S.map.name)) throw new Error('Kartenname: ' + S.map.name);
-    S.over = { winner: 1, winners: [1], how: 'Test' };
-    G('gameOver')(); G('closeModal')();
-    const c = $('confetti'); if (c) c.remove();
-    const fehlt = G('missingStrings')();
-    if (fehlt.length) throw new Error('ohne Übersetzung: ' + fehlt.join(' | '));
-  } finally { G('switchLang')('de'); }
-});
-
 /* ======================================================= v114
    Anweisungen des Autors: Die Hauptstadt fällt nach drei gewonnenen Belagerungen, auch mit Pausen
    (je Angreifer, verfallen nie) – das steht im Stadtblatt beider Seiten und im Kampfnachspiel. Die
@@ -5777,6 +5361,338 @@ step('v116: im Nachspiel von KI und Bots wartet die Szene auf das Popup; ein Tip
     } finally { window.matchMedia = mm; SET('FORSCH_ART', null); }
   });
   console.log('       ' + txt + ' · Analysebrett aus · reduzierte Bewegung: gleich das Ende');
+});
+
+/* ======================================================= v117, v118: Erstes Spiel – die vier Stufen
+   Anweisungen des Autors: vier Stufen, frei wählbar (v117 als „Alternatives Tutorial", seit v118 alles hinter
+   „Erstes Spiel"); Erklärungen als Popup, je eines einmal je Partie, mit „OK" zu schließen; am Spielende
+   „Weiter" zur nächsten Stufe und „Nochmal spielen" eine Stufe schwerer (v118). Die Regeln der Stufen
+   prüft test.js; hier die Seite, wann welches Popup kommt, die Bilder, das Spielende und die Übersetzung. */
+SET('LEHR_RUHE_MS', 0);
+// Bis der Mensch dran ist: Züge der KI über das Blatt mit „Weiter" (Animationen „Keine")
+const bisMenschDran = () => {
+  for (let n = 0; n < 10 && G('isAuto')(G('P')(G('S'))) && !G('S').over; n++) {
+    if (!G('ui').botLock) G('runBots')();
+    if (G('ui').botLock) $('bot-next').onclick();
+  }
+};
+const lehrOffen = () => $('lpop').hidden ? null : $('lpop').dataset.lehr;
+const lehrText = () => [...$('lpop').querySelector('.lpop-inhalt').children].map(e => e.textContent).join(' ').replace(/\s+/g, ' ');
+const lehrWeg = soll => {
+  const ist = lehrOffen();
+  if (ist !== soll) throw new Error(`Popup ${ist} statt ${soll}`);
+  $('lpop-ok').onclick();
+  if (lehrOffen() === soll) throw new Error(soll + ': „OK" schließt nicht');
+};
+const lehrStart = n => {
+  G('show')('screen-menu');
+  $('m-first').onclick();
+  $('ov-body').querySelector(`[data-lehr="${n}"]`).onclick();
+  return G('S');
+};
+// Spielende in der laufenden Partie: gewonnen oder verloren – die Knöpfe von oben nach unten
+const lehrEnde = gewonnen => {
+  const S = G('S'), me = S.players.findIndex(p => p.kind === 'human'), wer = gewonnen ? me : 1 - me;
+  S.over = { winner: wer, winners: [wer], how: 'Forschungssieg (Test)' };
+  G('closeModal')();
+  G('gameOver')();
+  const c = $('confetti'); if (c) c.remove();
+  return [...$('ov-body').querySelectorAll('button')].filter(b => ['go-next', 'go-again'].includes(b.id))
+    .map(b => b.id + (b.classList.contains('primary') ? '*' : '') + ':' + b.textContent.trim());
+};
+const kiStufe = () => G('S').players.find(p => p.kind === 'ki').kiLevel;
+const lehrForsche = k => {
+  const S = G('S'), p = G('P')(S);
+  p.avail[k] = true; p.res.sci = 99; p.res.coins = 50;
+  G('techModal')();
+  $('ov-body').querySelector(`[data-tech="${k}"]`).onclick();
+  if (!p.techs[k]) throw new Error(k + ' nicht erforscht');
+};
+step('v118: „Erstes Spiel“ zeigt die vier Stufen und nichts sonst; Wege, vereinfachtes Spiel und Panel sind fort', () => {
+  G('show')('screen-menu');
+  window.localStorage.removeItem('hochciv.lehr');
+  const vorher = G('S');
+  $('m-first').onclick();
+  if (G('S') !== vorher || $('screen-game').classList.contains('show')) throw new Error('Partie schon gestartet');
+  const stufen = [...$('ov-body').querySelectorAll('[data-lehr]')].map(b => b.textContent.trim());
+  if ($('ov-title').textContent !== 'Erstes Spiel' || stufen.join('|') !== '1. Forschung und Expansion|2. Wachstum und Wirtschaftssieg|3. Militär|4. Spezial')
+    throw new Error($('ov-title').textContent + ': ' + stufen.join('|'));
+  if ($('ov-body').querySelectorAll('button').length !== 4 || $('ov-body').querySelector('p, small, .sub, .hint, .lehr-ja'))
+    throw new Error('mehr als die vier Stufen: ' + $('ov-body').innerHTML.slice(0, 200));
+  if ($('tut-panel') || ['fgSeite', 'fgStart', 'startEinfach', 'einfachCfg', 'endTutorialPanel'].some(n => typeof window[n] !== 'undefined'))
+    throw new Error('Reste des alten Ersten Spiels');
+  // Schließen ändert nichts: zurück im Menü, keine Partie
+  G('closeModal')();
+  if ($('screen-game').classList.contains('show')) throw new Error('nach dem Schließen läuft eine Partie');
+});
+step('v118: Spielstände der entfallenen Modi – „Spiel fortsetzen“ fehlt, laden geht nicht; andere bleiben', () => {
+  const gespeichert = window.localStorage.getItem('hochciv.save');
+  const toastText = () => $('toast').textContent;
+  try {
+    for (const alt of [{ fg: { schritt: 'gruenden' } }, { einfach: true }]) {
+      window.localStorage.setItem('hochciv.save', JSON.stringify(Object.assign({ v: 2, round: 3 }, alt)));
+      window.localStorage.setItem('hochciv.fg', JSON.stringify({ geschafft: ['militaer'] }));
+      window.localStorage.setItem('hochciv.einfach', JSON.stringify({ gewonnen: true }));
+      G('alteModiAufraeumen')(); G('menuButtons')();
+      if (!$('m-continue').hidden || ['hochciv.save', 'hochciv.fg', 'hochciv.einfach'].some(k => window.localStorage.getItem(k) != null))
+        throw new Error('Spielstand ' + Object.keys(alt)[0] + ' bleibt');
+    }
+    // eine Datei davon: nicht geladen
+    const echt = G('upload'), S = G('S');
+    try {
+      SET('upload', cb => cb(JSON.stringify({ v: 2, round: 3, einfach: true })));
+      $('m-load').onclick();
+      if (G('S') !== S || toastText() !== 'Datei nicht lesbar') throw new Error('geladen: ' + toastText());
+    } finally { SET('upload', echt); }
+    // ein gewöhnlicher Spielstand bleibt
+    window.localStorage.setItem('hochciv.save', JSON.stringify(G('S')));
+    G('alteModiAufraeumen')(); G('menuButtons')();
+    if ($('m-continue').hidden) throw new Error('gewöhnlicher Spielstand verschwunden');
+  } finally {
+    if (gespeichert == null) window.localStorage.removeItem('hochciv.save'); else window.localStorage.setItem('hochciv.save', gespeichert);
+    G('menuButtons')();
+  }
+});
+step('v117: Stufe 1 – Start, Gründen, Münzen, Forschung, „Zug beenden“ im ersten Zug, nach dem Zug der Abschluss; ohne Macht, Armeen, Fähigkeiten', () => {
+  const S = lehrStart(1), me = S.players.findIndex(p => p.kind === 'human'), p = S.players[me];
+  if (S.lehr.stufe !== 1 || S.cur !== me || !$('screen-game').classList.contains('show')) throw new Error('kein Spiel');
+  if (!/^Du bist das Oberhaupt .+ und führst dein Volk von der Steinzeit bis zur Singularität\. Gründe als Erstes eine zweite Stadt\./.test(lehrText().trim()))
+    throw new Error('Start: ' + lehrText());
+  if (!$('a-power').hidden || !$('a-abil').hidden || !$('hud-power').closest('.res').hidden || $('hud-popk').style.display !== 'none')
+    throw new Error('Macht, Fähigkeiten oder die Siegschwelle stehen da');
+  lehrWeg('start1');
+  $('a-found').onclick();
+  if (!/blau Wissenschaft, grün Nahrung, gold Münzen.*1 für deine zweite Stadt \(danach 3, 6, 10 …\)/.test(lehrText())) throw new Error('Gründen: ' + lehrText());
+  lehrWeg('gruenden1');
+  // ein Preis, den Münzen bezahlen: keine Nahrung, genug Münzen
+  p.res = { sci: 0, food: 0, coins: 40 };
+  const platz = S.map.rows.flatMap((z, r) => [...z].map((_, c) => [r, c])).find(([r, c]) => !G('canFound')(S, me, r, c));
+  G('tapHex')(...platz);
+  if (!/2 Münzen zahlen 1 Nahrung oder 1 Wissenschaft/.test(lehrText()) || !/🪙/.test($('lpop').querySelector('.lpop-inhalt b').textContent))
+    throw new Error('Münzen: ' + lehrText());
+  lehrWeg('muenzen1');
+  G('closeSheet')();
+  G('techModal')();
+  if (!/Forschung und Produktion/.test(lehrText()) || !/50 zu 50/.test(lehrText())) throw new Error('Forschung: ' + lehrText());
+  lehrWeg('forschung1');
+  if (!$('ov-body').querySelector('.techgrid.zwei') || [...$('ov-body').querySelectorAll('.techcol h4')].map(h => h.textContent).join() !== 'Forschung,Produktion')
+    throw new Error('nicht zwei Felder');
+  G('closeModal')();
+  // nichts mehr bezahlbar: „Zug beenden" – nur im ersten Zug
+  p.res = { sci: 0, food: 0, coins: 0 };
+  G('redraw')();
+  lehrWeg('zugende1');
+  zugEnde();
+  bisMenschDran();
+  if (S.round !== 2 || S.cur !== me) throw new Error('Runde ' + S.round);
+  if (!/Singularität bringt dir den Sieg/.test(lehrText())) throw new Error('Abschluss: ' + lehrText());
+  lehrWeg('weiter1');
+  p.res = { sci: 0, food: 0, coins: 0 };
+  G('redraw')();
+  if (lehrOffen()) throw new Error('in Runde 2 noch ' + lehrOffen());
+  if (S.armies.length || S.cities.some(c => c.pop > 1) || S.players.some(q => q.power)) throw new Error('Armee, Wachstum oder Macht');
+  console.log('       ' + S.players.map(q => G('civOf')(q).n + ' (' + q.kind + ')').join(' gegen ') + ' · ' + Object.keys(S.lehr.gesehen).join(', '));
+});
+step('v117: Stufe 1 – fortgesetzt kommt Gezeigtes nicht wieder; Spielende ohne Tipp, Haken auf der Seite', () => {
+  const S = G('S');
+  G('show')('screen-menu'); G('menuButtons')();
+  $('m-continue').onclick();
+  const L = G('S');
+  if (L === S || !L.lehr || L.lehr.stufe !== 1 || !L.lehr.gesehen.weiter1 || lehrOffen()) throw new Error('fortgesetzt: ' + JSON.stringify(L.lehr) + ' / ' + lehrOffen());
+  L.tip = null;
+  lehrEnde(true);
+  if ($('ov-body').querySelector('.tip')) throw new Error('Tipp in Stufe 1');
+  G('closeModal')();
+  G('show')('screen-menu');
+  $('m-first').onclick();
+  const haken = [...$('ov-body').querySelectorAll('[data-lehr]')].map(b => !!b.querySelector('.lehr-ja'));
+  if (haken.join() !== 'true,false,false,false') throw new Error('Haken: ' + haken.join());
+  G('closeModal')();
+});
+step('v118: Spielende – gewonnen „Weiter“ rot oben, „Nochmal spielen“ eine Stufe schwerer darunter; verloren umgekehrt; nach Stufe 4 kein „Weiter“', () => {
+  const protokoll = [];
+  // gewonnen gegen Leicht: oben „Weiter: 2. …" (rot), darunter „Nochmal spielen · Mittel"
+  lehrStart(1); lehrWeg('start1');
+  let k = lehrEnde(true);
+  if (k.join(' | ') !== 'go-next*:Weiter: 2. Wachstum und Wirtschaftssieg | go-again:Nochmal spielen · Mittel') throw new Error('gewonnen: ' + k.join(' | '));
+  protokoll.push('Stufe 1 gewonnen: ' + k.join(' / '));
+  // „Nochmal spielen": dieselbe Stufe gegen Mittel – neue Partie, die Erklärungen von vorn
+  $('go-again').onclick();
+  if (G('S').lehr.stufe !== 1 || kiStufe() !== 'mittel' || lehrOffen() !== 'start1') throw new Error('nochmal: ' + G('S').lehr.stufe + ' gegen ' + kiStufe());
+  // eine neue Stufe, während ein Popup der laufenden Partie offen ist: es kommt nicht wieder (Stufe 4 legt erst)
+  G('startLehr')(4, 'mittel');
+  if (lehrOffen() !== 'platz4') throw new Error('beim Legen: ' + lehrOffen());
+  lehrWeg('platz4');
+  lehrStart(1); lehrWeg('start1');
+  G('S').players.find(p => p.kind === 'ki').kiLevel = 'mittel';
+  G('S').recipe.players.find(p => p.kind === 'ki').kiLevel = 'mittel';
+  // gegen Mittel gewonnen: „Weiter" nimmt Mittel mit, „Nochmal spielen" nennt Schwer
+  k = lehrEnde(true);
+  if (k.join(' | ') !== 'go-next*:Weiter: 2. Wachstum und Wirtschaftssieg | go-again:Nochmal spielen · Schwer') throw new Error('gegen Mittel: ' + k.join(' | '));
+  $('go-next').onclick();
+  if (G('S').lehr.stufe !== 2 || kiStufe() !== 'mittel' || lehrOffen() !== 'start2') throw new Error('weiter: ' + G('S').lehr.stufe + ' gegen ' + kiStufe());
+  lehrWeg('start2');
+  protokoll.push('gegen Mittel: weiter zu Stufe 2 gegen ' + kiStufe());
+  // verloren: oben „Nochmal spielen · Mittel" (rot), darunter „Weiter: 3. Militär"
+  k = lehrEnde(false);
+  if (k.join(' | ') !== 'go-again*:Nochmal spielen · Mittel | go-next:Weiter: 3. Militär') throw new Error('verloren: ' + k.join(' | '));
+  protokoll.push('Stufe 2 verloren: ' + k.join(' / '));
+  $('go-next').onclick();
+  if (G('S').lehr.stufe !== 3 || kiStufe() !== 'mittel') throw new Error('weiter nach Niederlage: ' + G('S').lehr.stufe + ' gegen ' + kiStufe());
+  lehrWeg('start3');
+  k = lehrEnde(true);
+  if (k.join(' | ') !== 'go-next*:Weiter: 4. Spezial | go-again:Nochmal spielen · Schwer') throw new Error('Stufe 3: ' + k.join(' | '));
+  // Stufe 4 (über „Weiter": erst legen) – danach gibt es kein „Weiter"
+  $('go-next').onclick();
+  if (!$('screen-place').classList.contains('show') || lehrOffen() !== 'platz4') throw new Error('Stufe 4 legt nicht');
+  lehrWeg('platz4');
+  const st = G('placeState'), seat = G('placeSeatNow')();
+  st.cell = G('placeOptions')(st.plan, seat, st.o).findIndex(Boolean);
+  G('drawPlace')(); G('placeConfirm')();
+  if (G('S').lehr.stufe !== 4 || kiStufe() !== 'mittel') throw new Error('Stufe 4 gegen ' + kiStufe());
+  lehrWeg('start4');
+  for (const g of [true, false]) {
+    k = lehrEnde(g);
+    const soll = 'go-again*:Nochmal spielen · ' + (g ? 'Schwer' : 'Mittel');
+    if (k.join(' | ') !== soll) throw new Error('Stufe 4 ' + (g ? 'gewonnen' : 'verloren') + ': ' + k.join(' | '));
+    G('closeModal')();
+  }
+  // gegen Schwer gewonnen bleibt es bei Schwer
+  lehrStart(1); lehrWeg('start1');
+  G('S').players.find(p => p.kind === 'ki').kiLevel = 'schwer';
+  G('S').recipe.players.find(p => p.kind === 'ki').kiLevel = 'schwer';
+  k = lehrEnde(true);
+  if (k[1] !== 'go-again:Nochmal spielen · Schwer') throw new Error('an der höchsten Stufe: ' + k.join(' | '));
+  G('closeModal')();
+  protokoll.forEach(z => console.log('       ' + z));
+});
+step('v117: Stufe 2 – Start, das erste eigene Stadtblatt, jede neue Technologie mit Popup (Rad und Eisenbahn mit Beispiel), andere ohne', () => {
+  const S = lehrStart(2), me = S.cur, p = S.players[me];
+  const schwelle = G('victoryOption')(S, p).label;
+  if (!lehrText().includes('Hast du am Ende einer Runde mehr als ' + schwelle + ' der Weltbevölkerung, gewinnst du.')) throw new Error('Start: ' + lehrText());
+  lehrWeg('start2');
+  if (!$('a-power').hidden || $('a-abil').hidden || $('hud-popk').style.display === 'none') throw new Error('Knöpfe in Stufe 2');
+  const cap = G('capitalOf')(S, me);
+  G('tapHex')(cap.r, cap.c);
+  if (!/je Bevölkerung, die die Stadt schon hat, 1 Nahrung und 1 Münze/.test(lehrText())) throw new Error('Wachstum: ' + lehrText());
+  lehrWeg('wachstum2');
+  G('closeSheet')();
+  const ohne = G('LEHR_OHNE').filter(k => !G('LEHR_TECH')[k]);
+  if (ohne.length) throw new Error('ohne Erklärung: ' + ohne.join());
+  lehrForsche('rad');
+  if ($('lpop').querySelector('.lpop-titel').textContent !== G('TECH_BY_KEY').rad.n || !$('fpop').hidden) throw new Error('Rad: Titel oder Popup „Forschung sichtbar“');
+  const bild = $('lpop').querySelector('.lpop-bild svg');
+  if (!bild || bild.querySelectorAll('line.fx-zieh').length !== 3 || !/1🪙/.test(bild.textContent)) throw new Error('Rad: kein Beispiel');
+  lehrWeg('tech:rad');
+  G('closeModal')();
+  lehrForsche('philosophie');
+  if (!$('lpop').querySelector('.lpop-bild').children.length || !/2\/3 statt 1\/2/.test(lehrText())) throw new Error('Philosophie: ' + lehrText());
+  lehrWeg('tech:philosophie');
+  G('closeModal')();
+  const alt = G('techPool')(S).find(t => !G('LEHR_OHNE').includes(t.k) && !p.techs[t.k] && t.age === 0);
+  lehrForsche(alt.k);
+  if (lehrOffen()) throw new Error(alt.k + ': ' + lehrOffen());
+  G('closeModal')();
+  lehrForsche('eisenbahn');
+  const bahn = $('lpop').querySelector('.lpop-bild svg');
+  if (!bahn || bahn.querySelectorAll('line[stroke-dasharray]').length !== 3 || !/2🪙/.test(bahn.textContent) || !lehrText().includes('+' + G('TRADE_RAIL_BONUS') + ' statt +' + G('TRADE_ROAD_BONUS')))
+    throw new Error('Eisenbahn: ' + lehrText());
+  lehrWeg('tech:eisenbahn');
+  G('closeModal')();
+  // „Fähigkeiten" mit „Alle Städte wachsen" zuerst geöffnet: dasselbe Popup dort
+  lehrStart(2);
+  lehrWeg('start2');
+  $('a-abil').onclick();
+  lehrWeg('wachstum2');
+  G('closeSheet')();
+});
+step('v117: Stufe 3 – Start mit zwei Bildern, Macht ohne Armee einmal abgelehnt, erste Armee, Angriff und Flanke zu Zugbeginn, drei Felder', () => {
+  const S = lehrStart(3), me = S.cur, p = S.players[me], er = 1 - me;
+  if ($('lpop').querySelectorAll('.lpop-bild svg').length !== 2 || !/Militärsieg/.test(lehrText()) || !/drittes Feld: Militär/.test(lehrText())) throw new Error('Start: ' + lehrText());
+  lehrWeg('start3');
+  if ($('a-power').hidden) throw new Error('kein Machtknopf');
+  p.res.coins = 40;
+  G('powerSheet')();
+  $('sheet-body').querySelector('[data-n]').onclick();
+  if (lehrOffen() !== 'macht3' || p.power) throw new Error('Macht ohne Armee: ' + lehrOffen() + ' / ' + p.power);
+  lehrWeg('macht3');
+  $('sheet-body').querySelector('[data-n]').onclick();
+  if (!p.power) throw new Error('beim zweiten Mal keine Macht');
+  G('closeSheet')();
+  const cap = G('capitalOf')(S, me);
+  p.res.coins = 40;
+  if (G('buildArmy')(S, me, cap)) throw new Error('keine Armee');
+  G('redraw')();
+  if (!lehrText().includes('im Moment ' + G('powerOf')(S, me))) throw new Error('Armee: ' + lehrText());
+  lehrWeg('armee3');
+  // der erste Angriff auf eine eigene Stadt und die erste Flanke – aus dem Zug der KI, gezeigt zu Beginn des eigenen
+  G('lehrKaempfe')([{ art: 'stadt', pi: er, gegner: er, r: 0, c: 0, a: 9, d: 1, sieg: true },
+    { art: 'stadt', pi: er, gegner: me, r: cap.r, c: cap.c, a: 5, d: 4, sieg: true }, { art: 'flanke', pi: er, gegner: me, r: 0, c: 0, a: 4, d: 2, sieg: true }]);
+  G('humanTurnStart')();
+  if (!lehrText().includes(G('cityName')(cap)) || !/Angriff 5 gegen Verteidigung 4/.test(lehrText())) throw new Error('Angriff: ' + lehrText());
+  lehrWeg('angriff3');
+  if (!/flankiert/.test(lehrText()) || !/\(4\) war größer als deine \(2\)/.test(lehrText())) throw new Error('Flanke: ' + lehrText());
+  lehrWeg('flanke3');
+  if (S.lehr.offen.angriff3 || S.lehr.offen.flanke3) throw new Error('noch offen');
+  const ohne = G('techPool')(S).filter(t => t.f === 2 && !G('LEHR_TECH')[t.k]).map(t => t.k);
+  if (ohne.length) throw new Error('ohne Erklärung: ' + ohne.join());
+  lehrForsche('belagerung');
+  if (!lehrText().includes(G('SIEGE_BONUS') + ' mehr')) throw new Error('Belagerung: ' + lehrText());
+  lehrWeg('tech:belagerung');
+  if (!$('ov-body').querySelector('.techgrid.drei') || [...$('ov-body').querySelectorAll('.techcol h4')].map(h => h.textContent).join() !== 'Forschung,Produktion,Militär')
+    throw new Error('nicht drei Felder');
+  G('closeModal')();
+});
+step('v117: Stufe 4 – vor dem Legen Fähigkeit, Legen und „Welt“, danach das vierte Feld; Spezialtechnologien erklärt', () => {
+  lehrStart(4);
+  if (!$('screen-place').classList.contains('show') || !/Du spielst England mit Seemacht/.test(lehrText()) || !/unter „Welt“/.test(lehrText())) throw new Error('Legen: ' + lehrText());
+  lehrWeg('platz4');
+  const st = G('placeState'), seat = G('placeSeatNow')();
+  st.cell = G('placeOptions')(st.plan, seat, st.o).findIndex(Boolean);
+  G('drawPlace')();
+  G('placeConfirm')();
+  const S = G('S');
+  if (!S.lehr || S.lehr.stufe !== 4 || S.players[S.cur].civ !== 'england' || G('abilitiesOf')(S.players[S.cur]).join() !== 'england:kuestenstaedte')
+    throw new Error('kein Spiel als England mit Seemacht');
+  if (!/viertes und letztes Feld: Spezial/.test(lehrText())) throw new Error('Start: ' + lehrText());
+  lehrWeg('start4');
+  const ohne = G('techPool')(S).filter(t => t.f === 3 && !G('LEHR_TECH')[t.k]).map(t => t.k);
+  if (ohne.length) throw new Error('ohne Erklärung: ' + ohne.join());
+  const vor = G('victoryOption')(S, G('P')(S)).label;
+  lehrForsche('theologie');
+  const nach = G('victoryOption')(S, G('P')(S)).label;
+  if (!lehrText().includes(`mehr als ${nach} der Weltbevölkerung statt ${vor}`)) throw new Error('Theologie: ' + lehrText());
+  lehrWeg('tech:theologie');
+  G('closeModal')();
+});
+step('v117: auf Englisch – Seite, jedes Popup, jede Erklärung und das Spielende übersetzt', () => {
+  G('switchLang')('en');
+  try {
+    G('clearMissing')();
+    G('lehrSeite')();
+    const stufen = [...$('ov-body').querySelectorAll('[data-lehr]')].map(b => b.textContent.trim().replace(/\s*✓$/, ''));
+    if ($('ov-title').textContent !== 'First game' || stufen.join('|') !== '1. Research and expansion|2. Growth and economic victory|3. Military|4. Special')
+      throw new Error($('ov-title').textContent + ': ' + stufen.join('|'));
+    G('closeModal')();
+    const S = G('S'), pi = S.cur, html = [];
+    const A = Object.assign({}, S, G('animSnap')(S)), B = Object.assign({}, S, G('animSnap')(S));
+    for (const n of [1, 2, 3, 4]) html.push(G('LEHR_ANFANG')[n]().html);
+    const f = { pi: 1 - pi, nm: G('capitalOf')(S, pi).nm, r: 0, c: 0, a: 5, d: 4 };
+    for (const it of [G('lehrGruenden1')(), G('lehrForschung1')(), G('lehrMuenzen1')('2🪙'), G('lehrZugende1')(), G('lehrWeiter1')(), G('lehrWachstum2')(),
+      G('lehrArmee3')(), G('lehrMacht3')(), G('lehrAngriff3')(Object.assign({ sieg: true }, f)), G('lehrAngriff3')(Object.assign({ sieg: false }, f)),
+      G('lehrFlanke3')(Object.assign({ sieg: true }, f)), G('lehrFlanke3')(Object.assign({ sieg: false }, f)), G('lehrPlatz4')()]) html.push(it.html);
+    for (const [k, fn] of Object.entries(G('LEHR_TECH'))) html.push(fn(A, B, pi));
+    const deutsch = html.filter(h => /[äöüÄÖÜß]| und | der | das | ist | nicht | eine | mit /.test(h.replace(/<[^>]+>/g, '')));
+    const fehlt = G('missingStrings')();
+    if (fehlt.length || deutsch.length) throw new Error('ohne Übersetzung: ' + fehlt.concat(deutsch).join(' | '));
+    // das Spielende mit beiden Knöpfen (Stufe 1, gewonnen)
+    lehrStart(1); lehrWeg('start1');
+    const ende = lehrEnde(true);
+    if (ende.join(' | ') !== 'go-next*:Next: 2. Growth and economic victory | go-again:Play again · Medium') throw new Error('Spielende: ' + ende.join(' | '));
+    G('closeModal')();
+    if (G('missingStrings')().length) throw new Error('ohne Übersetzung: ' + G('missingStrings')().join(' | '));
+    console.log(`       ${html.length} Texte übersetzt`);
+  } finally { G('switchLang')('de'); }
 });
 
 step('kein abgefangener Fehler im Zugablauf', () => {

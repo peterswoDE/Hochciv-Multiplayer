@@ -7919,3 +7919,269 @@ gegen die Regeln – Verteidigung an der gewöhnlichen Stadt +5, +Macht, +9 (geg
 Siegschwellen (gegen `victoryOption`), Handelszuschlag, Sklaverei; im Nachspiel wartet die Szene (Langsam
 2 s, Schnell 1,2 s), ein Tipp überspringt den Zug; auf dem Analysebrett aus; reduzierte Bewegung zeigt gleich
 die Zahlen danach. Sichtprüfung aller 67 in Chromium (Bilder mitten in der Animation und am Ende).
+
+## Alternatives Tutorial (v117)
+
+Anweisung des Autors (14.12., hier sinngemäß – der Wortlaut lag beim Schreiben nicht mehr vor): Auf der Seite
+„Erstes Spiel“ ein Knopf **„Alternatives Tutorial“**, dahinter eine eigene Seite mit vier frei wählbaren
+Stufen. (1) **Forschung und Expansion:** die normale Partie ohne Armeen, Macht, Militär- und Spezialfeld,
+Wachstum, Wirtschafts- und Militärsieg, Zivilisationsfähigkeiten und ohne Philosophie, Alchemie,
+Wissenschaftliche Methode, Computertechnik, Gentechnik, Rad, Keramik, Gilden, Dampfmaschine, Eisenbahn und
+Verbundwerkstoffe; 1 gegen 1 auf der Plättchenkarte gegen die leichte KI, Lage und Hauptstadt vorab gewählt
+(mindestens 4 Nahrung samt umgetauschter Münzen), nur eine Landmasse; Popups zu Beginn (du bist das Oberhaupt
+von …, führst dein Volk von der Steinzeit bis zur Singularität; gründe eine zweite Stadt), beim ersten
+„Stadt gründen“ (Kosten, Erträge), beim ersten Technologiebogen (Verfügbarkeit, 50:50, Felder und Leiter,
+Ertragstechnologien), beim ersten Preis mit Münzen (2:1), wenn nichts mehr bezahlbar ist (Zug beenden), nach
+dem ersten Zug (weiter so, Sieg durch die Singularität, viel Glück). (2) **Wachstum und Wirtschaftssieg:** dazu
+die fehlenden Technologien, Wachstum und Wirtschaftssieg; Popup zu Beginn (einmal je Zug wachsen, mehr
+Wissenschaft und Münzen, mehr Nahrung gegessen; der Wirtschaftssieg; neue Technologien), beim ersten Öffnen des
+Wachstums (steigende Kosten, Grenze), bei jeder neuen Technologie kurz ihre Wirkung, bei Straße und Eisenbahn
+mit einem Bild. (3) **Militär:** dazu Militärfeld und Militärsieg; Popup zu Beginn (Kampf gegen Städte und
+Armeen mit Bildern, Militärsieg, drittes Feld, viel Glück), nach der ersten Armee (nur Präsenz, noch keine
+Macht, wie man Macht kauft), beim ersten Kauf von Macht ohne Armee (verhindern, eine Armee ist nötig), beim
+ersten Angriff auf eine eigene Stadt (die Gefahr, wie man reagiert), bei der ersten Flanke gegen eine eigene
+Armee; neue Technologien kurz erklärt, mit Bildern, wo es sinnvoll ist. (4) **Spezial:** die normale Partie
+1 gegen 1, du England mit Seemacht; vor dem Legen ein Popup zu Fähigkeiten, zum Legen und wo man Fähigkeiten in
+der Welt sieht; danach das vierte und letzte Feld mit Sonderwirkungen; Spezialtechnologien kurz erklärt.
+Wörtlich: „Please make sure to not add any unnecessary explanations or subtitles that i didn't ask for, ever.
+Also, ask me any questions you need to up front."
+
+**Rückfragen vorab, vom Autor entschieden:**
+1. Neue Technologien in Stufe 2 bis 4: **ein Popup** – das Popup „Forschung sichtbar“ (v116) bleibt stehen,
+   mit seiner Animation als Bild, der Erklärung und „OK“; Rad und Eisenbahn zusätzlich mit Beispiel.
+2. „Zug beenden“ in Stufe 1: **nur im ersten Zug**.
+3. Haken: **ja, nach einem Sieg**, wie die Wege.
+4. Die übrigen Vorgaben bestätigt: du ziehst immer zuerst; die leichte KI in allen vier Stufen (Stufe 4: ein
+   anderes Grundreich mit einer ausgelosten Fähigkeit); Stufe 1 bis 3 jedes Mal eine neue Karte, die die
+   Bedingungen erfüllt; „Nochmal spielen“ beginnt dieselbe Stufe neu; alle Texte deutsch und englisch.
+5. Nach der Messung unten: die Singularität kostet in Stufe 1 **60**.
+
+### Regeln – wie ausgelegt
+
+* **Stufen** (`LEHR_REGELN`, `js/data.js`): Stufe 1 die Felder Forschung und Produktion ohne die elf (20
+  Technologien), Stufe 2 mit den elf (31), Stufe 3 dazu Militär (46), Stufe 4 alle vier Felder (62, ohne
+  Weltwunder-Technologien). Wo eine Stufe etwas weglässt, sagt die Regel es, falls doch jemand danach greift
+  („In dieser Partie gibt es keine Armeen.“, „… keine Macht.“, „… wachsen Städte nicht.“).
+* **Kein Militärsieg** in Stufe 1 und 2 folgt aus „keine Armeen“; der Wirtschaftssieg wird in Stufe 1 nicht
+  geprüft. Gewürfelt und für die Singularität gezählt wird je Feld der Stufe (in Stufe 1 und 2 also je eine
+  Technologie der Moderne in Forschung und in Produktion).
+* **Keine Fähigkeiten** in Stufe 1 bis 3 – auch keine Gratisarmee und keine Navigation der Wikinger, kein
+  Rabatt Griechenlands; Name, Zeichen und Farbe bleiben.
+* **Stufe 4** ist die gewöhnliche Partie; die KI bekommt eine ihrer drei Fähigkeiten (die Grundfähigkeit kann
+  dabei sein).
+* **Karte (Stufe 1 bis 3):** die Plättchenkarte zu zweit wie immer; die KI legt verdeckt wie sonst
+  (`kiPlaceSeat`), deine Lage und Hauptstadt wählt der Aufbau – unter den erlaubten die, die die KI für sich
+  nähme (Ertrag im ersten Zug, Siedelraum), mit mindestens 4 Nahrung samt Münzen 2:1. „Nur eine Landmasse“:
+  alles Land (ohne Vulkan) hängt zusammen. Dazu, damit „gründe eine zweite Stadt“ aufgeht: im ersten Zug lässt
+  sich eine zweite Stadt bezahlen. Passt keine Wahl, kommt der nächste Plan.
+
+### Oberfläche – wie ausgelegt
+
+* **Seite:** die vier Namen, wie der Autor sie nannte (Stufe 3 und 4 heißen wie ihr Feld), nummeriert, ohne
+  Unterzeilen; Haken nach einem Sieg. Der Knopf auf der Seite „Erstes Spiel“ steht unter „Vereinfachtes
+  Spiel“.
+* **Popups:** eine Karte über allem, die Fläche ringsum nimmt jeden Tipp, bis „OK“ schließt (ein Tipp in den
+  ersten 250 ms zählt nicht – wie bei „Forschung sichtbar“). Jedes Popup einmal je Partie, im Spielstand
+  vermerkt (wer fortsetzt, sieht Gezeigtes nicht wieder; „Nochmal spielen“ beginnt von vorn). Gezeigt nur im
+  eigenen Zug: nicht während eines Nachspiels, nicht nach dem Spielende, nicht auf dem Analysebrett.
+* **Wann genau:** „Stadt gründen“ beim Eintritt in den Gründungsmodus; die Münzen, sobald ein angezeigter
+  Preis zum ersten Mal Münzen enthält, wo der Preis selbst keine hat (Gründen, Forschen) – das Popup nennt
+  diesen Preis; „Zug beenden“ mit derselben Prüfung wie die Frage „Zug beenden?“ (v109), nur wenn kein Fenster
+  offen ist; „nach dem ersten Zug“ zu Beginn deines zweiten. Stufe 2: das Wachstum beim ersten eigenen
+  Stadtblatt oder beim ersten Blatt „Fähigkeiten“ („Alle Städte wachsen“) – welches zuerst kommt. Stufe 3:
+  Angriff und Flanke geschehen im Zug der KI, das Popup kommt zu Beginn deines Zugs (nach dem Nachspiel des
+  Kampfs) und nennt Stadt, Angriff und Verteidigung bzw. beide Machtwerte; die Abwehr nennt, was die Regeln
+  hergeben (Armeen daneben und Macht, oder flankieren). Macht ohne Armee: beim ersten Mal abgelehnt, ein
+  zweiter Versuch geht durch; mit Burgenbau nie abgelehnt (dann verteidigt die Macht die Städte). Stufe 4:
+  vor dem Legen, danach zu Beginn der Partie.
+* **Neue Technologien:** Stufe 2 die elf aus Stufe 1, Stufe 3 die 15 des Militärfelds, Stufe 4 die 16 des
+  Spezialfelds – beim ersten Erforschen (auch Freie Forschung oder Kopie). Titel wie bei „Forschung sichtbar“,
+  darunter dessen Animation, dann ein bis zwei Sätze mit den Zahlen aus den Regeln (alt gegen neu, wo es eine
+  Zahl gibt). Rad und Eisenbahn: statt der Animation ein Beispiel – Hauptstadt, zwei Felder Weg, eine Stadt;
+  der Weg zieht sich Feld für Feld, darunter der Preis je Feld, dann der Handelszuschlag an der Stadt. Mit
+  Animationen „Keine“ oder reduzierter Bewegung stehen die Bilder gleich am Ende – die Popups kommen trotzdem.
+* **Bilder der Stufe 3:** Kampf gegen eine Stadt – deine Armee neben einer Stadt mit 2 Bevölkerung, Angriff 3
+  gegen Verteidigung 2, die Plakette der Belagerung; Flanke – zwei deiner Armeen auf gegenüberliegenden Seiten,
+  3 gegen 2. Gezeichnet wie auf der Karte, in den Farben der beiden Reiche.
+* **Was ohne die Regel nicht dasteht:** ohne Macht der Knopf „Macht“ und das Kästchen; ohne Wachstum der
+  Knopf „Fähigkeiten“ (er hätte nichts); ohne Wirtschaftssieg der Strich der Schwelle; ohne Militär im
+  Stadtblatt die Verteidigung, an fremden Städten der Angriff und an Straßen die Bewegung; ohne Fähigkeiten der
+  Satz „Bots haben keine Fähigkeit“ und die Fähigkeiten in der Welt; Technologiebogen (drei Spalten in Stufe 3)
+  und Regelbogen mit den Feldern der Stufe. Die übrigen Kurzregeln bleiben, wie sie sind.
+* **Spieltipps am Spielende:** nur solche, die nichts nennen, was die Stufe nicht hat (wie im vereinfachten
+  Spiel am Wortlaut geprüft): Stufe 1 keiner – jeder der 43 nennt etwas Fehlendes –, Stufe 2 sechs, Stufe 3
+  neunzehn, Stufe 4 alle.
+
+### Gemessen (v117)
+
+* **Singularität in Stufe 1** (KI gegen KI, beide leicht, 30 Partien = 60 Reiche): ohne Wachstum bleibt jede
+  Stadt bei 1 Bevölkerung; ab etwa Runde 7 bringt ein Reich 30 bis 115 Wissenschaft je Zug. Bezahlen konnten
+  die Singularität bei 120 keines der 60 Reiche (die Stufe endete nie), bei 100 15, bei 80 27, bei 60 52.
+  Mit 60: 20 von 20 Partien enden mit dem Forschungssieg, Runde 6–7 (Median 7); der Startspieler gewann 12.
+* **Stufe 2 bis 4** (je 20 Partien KI gegen KI, beide leicht): Stufe 2 endet in Runde 5–8 (Median 7), 19
+  Forschungs-, 1 Wirtschaftssieg, keine Armee; Stufe 3 in Runde 6–12 (Median 9), 13 Forschungs-, 3 Wirtschafts-,
+  4 Militärsiege; Stufe 4 in Runde 6–9 (Median 8), 11 Forschungs-, 5 Wirtschafts-, 4 Militärsiege.
+* **Karten:** je Stufe 40 Karten – alle mit mindestens 4 Nahrung, einer Landmasse und bezahlbarer zweiter
+  Stadt; höchstens zwei Pläne je Karte, gut 40 ms je Aufbau.
+* Nicht gemessen: wie ein Mensch die Stufen spielt, und wie die Popups auf dem iPad aussehen (in Chromium bei
+  1180 × 820, 844 × 390 und hochkant 390 × 844 geprüft, deutsch und englisch).
+
+### Umsetzung
+
+`js/data.js`: `LEHR_OHNE`, `LEHR_REGELN`, `lehrRegel`, `wachstumAn`, `militaerAn`, `wirtschaftAn` (seit v117
+auch für das vereinfachte Spiel), `faehigkeitenAn`, `felderVon`; `techActive` und `techBase` lesen sie.
+`js/engine.js`: `newGame` (`cfg.lehr` → `S.lehr`), `civTechAfterRoll`, `growLimits`, `canGrow`,
+`canGrowPaid`, `buildArmy`, `buyPower`, `checkVictory`, `unspent`. `js/ki.js`: keine Militärkandidaten, kein
+Risiko ohne Militär, kein Wirtschaftssieg im Kalkül ohne ihn. `js/lehrgang.js` (neu): `lehrCfg`, `lehrPlatz`,
+`lehrEinLand`, `lehrReiche`, `lehrTipps`. `js/ui/lehrgang.js` (neu): `lehrSeite`, `startLehr`, Popup
+(`lehrPopup`, `lehrZeigen`, `lehrOk`), Auslöser (`lehrPruefen` nach jedem Neuzeichnen, Öffnen und Schließen
+von Fenster und Blatt und zu Zugbeginn; `lehrMuenzenGesehen` aus `paidText`; `lehrDarf` aus `fgDarf`;
+`lehrKaempfe` aus `runBots`; `lehrLegen` aus `placeStep`), Erklärungen (`LEHR_TECH`), Bilder.
+`js/ui/forschung.js`: die Bühne als eigene Funktion (`forschBuehne`), damit das Popup des Tutorials sie zeigen
+kann; `mitForschung` gibt eine erklärte Technologie dorthin. Der Rest ist Ein- und Ausblenden in `game.js`,
+`sheets.js`, `world.js`, `end.js`, `boot.js` und `css/style.css` (`.lpop`).
+
+### Abgesichert (v117)
+
+`test.js`: Aufbau je Stufe (Duell ohne Ereignisse und Wunder, du gegen Leicht, du zuerst, keine Fähigkeiten);
+Felder und Zahl der Technologien, die elf, die Singularität 60/120, nur Verfügbares aus der Stufe; die
+Singularität in Stufe 1 mit je einer Technologie der Moderne in zwei Feldern und für 60 der Forschungssieg;
+Wachstum, Macht und Armeen je Stufe samt „Zug beenden?“; Wirtschaftssieg ab Stufe 2; Wikinger und Griechenland
+ohne Fähigkeit; gespeichert und geladen; `lehrEinLand`; 36 Karten mit Startertrag, einer Landmasse und
+zweiter Stadt; Stufe 4 als England mit Seemacht, sonst die normale Partie; Spieltipps je Stufe in beiden
+Sprachen; KI gegen KI in allen vier Stufen (endet, nichts Weggelassenes taucht auf). Gegenprobe gegen v116: 39
+Partien und 128 Ansichten gleich bis auf den neuen Knopf auf der Seite „Erstes Spiel“ (deutsch und englisch).
+`smoke.js`: der Knopf und die Seite (vier Stufen, nichts sonst), jede Stufe mit ihren Popups in der Reihenfolge
+einer Partie, Fortsetzen, Spielende ohne Tipp, „Nochmal spielen“, Haken, die neuen Technologien mit Bild und
+Zahlen, die Ablehnung der Macht, Angriff und Flanke zu Zugbeginn, das Legen in Stufe 4, alle Texte englisch.
+
+## Erstes Spiel: nur noch die vier Stufen (v118)
+
+Anweisung des Autors (14.12.), wörtlich: „Pretty nice. Now remove everything that's currently behind the
+“first game” and instead place these four options there. Also, for the end screen, the “replay button”
+should increase difficulty (as usual) and there should be a button that allows to directly proceed to the
+next tutorial step. That button should be more prominent (colored and above) than the replay button
+(uncolored) if the player won, and the other way around if the player lost."
+
+**Rückfragen vorab, vom Autor entschieden:**
+1. Das Erste Spiel mit drei Wegen und das vereinfachte Spiel: **ganz streichen** – Code, Übersetzungen,
+   Stile, Tests, Doku (wie das alte Tutorial in v102), nicht nur von der Seite nehmen.
+2. Die KI der nächsten Stufe: **dieselbe wie in der eben gespielten Partie** (gegen Mittel gewonnen →
+   die nächste Stufe gegen Mittel).
+3. Der Knopf heißt **„Weiter: 2. Wachstum und Wirtschaftssieg"** (englisch „Next: 2. Growth and economic
+   victory"), entsprechend für 3 und 4.
+4. Ein laufender Spielstand der gestrichenen Modi: **verwerfen** – „Spiel fortsetzen" bietet ihn nicht mehr an.
+
+### Wie ausgelegt
+
+* **Die Seite:** „Erstes Spiel" öffnet direkt die vier Stufen – Titel „Erstes Spiel", die vier Knöpfe,
+  Haken nach einem Sieg wie in v117, sonst nichts (kein Einleitungssatz, kein Hinweis). Der Knopf im Menü
+  bleibt, wo und wie er war (rot ganz oben, solange kein Spiel gespeichert ist).
+* **„Nochmal spielen"** wie in jeder Partie (`gameOver`, `rematch`): nach einem Sieg gegen die nächste KI-Stufe
+  (Leicht → Mittel → Schwer), nach einer Niederlage dieselbe, an der schwersten bleibt es dabei; die Stufe
+  steht im Knopf. Es beginnt dieselbe Stufe des Ersten Spiels neu – neue Karte, die Popups von vorn.
+* **„Weiter"** gibt es nach Stufe 1, 2 und 3; nach Stufe 4 nicht (es gibt keine nächste) – dann steht
+  „Nochmal spielen" allein und rot, wie in jeder Partie. Gewonnen: „Weiter" rot und oben, „Nochmal spielen"
+  ungefärbt darunter; verloren: umgekehrt. Darunter wie immer Analysebrett (wenn aufgezeichnet) und
+  „Zurück zum Menü".
+* **Von der Seite aus** beginnt jede Stufe gegen Leicht (wie in v117); nur „Nochmal spielen" und „Weiter"
+  nehmen eine andere Stufe mit. Der Haken einer Stufe kommt mit jedem Sieg, gleich gegen welche KI.
+* **Gestrichen:** das Erste Spiel mit drei Wegen samt Seite, Panel, Zielen und Tipps, Schienen, gelenkten
+  Würfeln, Englands Drehbuch, blassen Kacheln und seiner Ausnahme im Analysebrett (das jetzige Erste Spiel
+  wird aufgezeichnet wie jede Partie); das vereinfachte Spiel samt Zufallskarte, zwei Bäumen, eigenen
+  Kosten und Kurzregeln. Die Hilfsfunktion `techFeld` (Feld oder Baum) ist mit ihm gegangen – überall
+  wieder `t.f`. `endTutorialPanel` hieß nach dem Panel, das es nicht mehr gibt: jetzt `uiZuruecksetzen`.
+* **Spielstände:** beim Start entfernt `alteModiAufraeumen` die Haken beider Modi und einen gespeicherten
+  Spielstand davon; „Spielstand laden" nimmt eine Datei davon nicht („Datei nicht lesbar" – der vorhandene
+  Satz, kein neuer).
+
+### Gefunden beim Prüfen
+
+* **Ein Popup der alten Partie über der neuen:** `startLehr` setzte erst zurück und schloss dann Fenster und
+  Blatt – das Schließen fragt aber `lehrPruefen` mit der Partie, die noch in `S` steht; war dort ein Popup
+  nicht bestätigt (etwa „Weiter" oder eine neue Stufe, während der Start der alten noch offen war), kam es
+  über dem Legen der Stufe 4 wieder. Jetzt erst schließen, dann zurücksetzen; `smoke.js` prüft es (der
+  Schritt schlägt mit der alten Reihenfolge an).
+
+### Abgesichert (v118)
+
+`test.js`: die KI-Stufe als Wert von `lehrCfg` (Partie und Rezept, ohne Angabe leicht); das Erste Spiel wird
+aufgezeichnet. Die Tests der gestrichenen Modi sind mit ihnen gegangen (2257 → 2114 Assertions). `smoke.js`:
+die Seite (Titel, vier Knöpfe, nichts sonst, keine Reste), die Spielstände der gestrichenen Modi (gerätseitig
+verworfen, als Datei abgelehnt, ein gewöhnlicher bleibt), das Spielende (gewonnen, verloren, gegen Mittel,
+an der schwersten Stufe, nach Stufe 4; „Weiter" mit derselben KI, auch über das Legen der Stufe 4), alles
+auch englisch. Gegenprobe gegen v117 (jetzt mit den vier Stufen als Partien): 40 Partien und 128 Ansichten
+gleich bis auf die Seite „Erstes Spiel" und die Versionsnummer im Menü (je deutsch und englisch).
+
+## Bergbau statt Bewässerung (v119)
+
+Anweisung des Autors (18.12.), wörtlich: „Change the effect and name of “bewässerung” to “bergbau” (mining
+in english) and it provides +1 extra coin instead of +1 food on mountain"
+
+Ohne Rückfrage umgesetzt.
+
+### Wie ausgelegt
+
+* **Wirkung:** Gebirge +1 Münze statt +1 Nahrung (`YIELD_TECHS.bergbau` `[0, 0, 1]`, bis v118 `[0, 1, 0]`).
+  Das Gebirge bringt ohne Technologie 1 Wissenschaft und 1 Münze, mit Bergbau 1 Wissenschaft und 2 Münzen,
+  mit Chemie dazu 2/0/2. Eine Nahrungstechnologie hat das Gebirge damit nicht mehr.
+* **Name und Text:** „Bergbau", englisch „Mining"; der Text nach der Regel von v103 (was das Feld insgesamt
+  bringt): „Gebirge bringt 2 Münzen" / „Mountains yield 2 coins" – wie „Fluss bringt 2 Münzen" bei der
+  Mühlentechnik.
+* **Unverändert:** Feld Produktion, Zeitalter Antike, Kosten 1 (im alten Techtree 5); im Ersten Spiel ist
+  der Bergbau wie die Bewässerung von Stufe 1 an dabei.
+* **Schlüssel `bergbau`** statt `bewaesserung` – sonst trüge der Code den alten Namen für eine andere
+  Wirkung weiter. `migrateState` benennt ihn in einem Spielstand von vorher um: erforschte und verfügbare
+  Technologien, Würfelzähler (`rnA`) und die Aufzeichnung des Analysebretts (Start, Aktionen, Würfelband,
+  Varianten). Ein Spielstand von vorher spielt mit der neuen Wirkung weiter; das Analysebrett spielt eine
+  Partie von vorher mit den Regeln der laufenden Fassung nach, wie bei jeder Regeländerung seit v115.
+  Protokollzeilen behalten ihren Wortlaut („erforscht Bewässerung").
+* **Russland (Taiga: jedes Feld mindestens 1 Nahrung):** bis v118 brachte die Bewässerung dem Gebirge die
+  Nahrung selbst, Taiga legte dort nichts dazu. Jetzt hebt Taiga das Gebirge immer auf 1 Nahrung – mit
+  Bergbau 1/1/2, die anderen Reiche 1/0/2. Nicht ausgeglichen.
+
+### Gefunden beim Prüfen
+
+* **Schon die Umbenennung ändert die Partien – über den Zufall der KI.** `kiSeedRng` bildet den Startwert
+  des KI-Zufalls (Rauschen, Gleichstände) auch aus den Schlüsseln der verfügbaren Technologien; wo die
+  Technologie zu Beginn verfügbar ist, würfelt die KI also anders als in v118. Nachgeprüft mit v119 und der
+  Wirkung von v118: 32 der 40 Partien der Gegenprobe (meist gegen Mittel, mit Rauschen) laufen anders.
+  Liest `kiSeedRng` dort „bergbau" als „bewaesserung", sind alle 40 Partien und alle 128 Ansichten gleich
+  wie in v118 (Schlüssel und Versionsnummer ersetzt). Bei der schweren KI (ohne Rauschen) ergibt die
+  Umbenennung allein in der Messung unten genau die Zahlen von v118. Nicht geändert: ein anderer
+  Startwert ist ein anderer Wurf, kein Fehler, und ein laufender Spielstand trägt seinen KI-Zufall schon
+  (`p.kiRng`).
+
+### Gemessen
+
+KI (Schwer) gegen KI, Plättchenkarte, dieselben Startwerte (7919 · n) in allen Fassungen; Griechenland,
+England, dazu Russland und Wikinger. „Nur umbenannt": v119 mit der Wirkung von v118 – zeigt, wie weit
+allein ein anderer KI-Zufall die Zahlen bewegt.
+
+| | Reiche mit der Technologie | erforscht in Runde (Median) | Endrunde (Median) | Siege Forschung / Wirtschaft / Militär |
+|---|---|---|---|---|
+| 2 Reiche, 200 Partien · v118 Bewässerung | 230 von 400 (58 %) | 1 | 6 | 142 / 43 / 15 |
+| · nur umbenannt | 230 von 400 (58 %) | 1 | 6 | 142 / 43 / 15 |
+| · v119 Bergbau | 227 von 400 (57 %) | 1 | 6 | 143 / 38 / 19 |
+| 4 Reiche, 80 Partien · v118 Bewässerung | 168 von 320 (53 %) | 1 | 6 | 43 / 7 / 30 |
+| · nur umbenannt | 168 von 320 (53 %) | 1 | 6 | 43 / 7 / 30 |
+| · v119 Bergbau | 172 von 320 (54 %) | 1 | 6 | 47 / 10 / 23 |
+
+Die KI erforscht den Bergbau so oft und so früh wie die Bewässerung (Median Runde 1 – er kostet 1).
+„Nur umbenannt" ergibt genau die Zahlen von v118, die Unterschiede der
+Zeilen v119 kommen also aus der Wirkung. Die Siegarten verschieben sich um wenige Partien, bei 2 und 4
+Reichen in entgegengesetzte Richtungen; keine Verschiebung erreicht 1,2 Standardfehler (Anteile, ungepaart
+gerechnet). Eine Wirkung auf die Siegarten ist mit diesen Stichproben nicht nachweisbar, eine kleine nicht
+ausgeschlossen. Nicht gemessen: Partien mit Menschen, Russland gesondert.
+
+### Abgesichert (v119)
+
+`test.js` (2114 → 2121 Assertions): Gebirge ohne und mit Bergbau (1/0/1 → 1/0/2), Name und Text, die
+Bewässerung gibt es nicht mehr; Taiga auf Gebirge mit Bergbau 1/1/2; alle Ertragstechnologien und die
+Kette des Gebirges (Chemie, Bergbau); der Umzug eines Spielstands von v118 (Technologien, Verfügbarkeit,
+Würfelzähler, Aufzeichnung samt Nachspielen; ein zweites Mal ändert nichts). `smoke.js`: Leitern und
+Regelbogen mit dem neuen Schlüssel, neuer und alter Techtree. Gegenprobe gegen v118: alle 40 Partien
+anders (die neue Wirkung, dazu der KI-Zufall, s. o.) und mit ihnen die Ansichten aus den Partien; die 16
+Ansichten ohne Partie gleich bis auf die Technologie selbst (Schlüssel, Name, Text – in den Regeln und im
+Bogen der Stufen 1 und 3) und die Versionsnummer im Menü. Im Browser (Chromium): Bogen und Forschungs-Popup deutsch und englisch, das
+Gebirgsfeld mit 1 🔬 und 2 🪙, „+1🪙".

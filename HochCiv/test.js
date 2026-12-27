@@ -125,8 +125,11 @@ const spotBy = (S, city) => neighbors(city.r, city.c).find(([r, c]) =>
   eq([py(['universitaet']), py(['schrift', 'universitaet']), py(['robotik']), py(['fliessband', 'robotik']),
     py(['schrift', 'robotik'])], [[3, -1, 1], [3, -1, 1], [1, -1, 3], [1, -1, 3], [2, -1, 3]],
     'je Bevölkerung: Universitätswesen +2 Wissenschaft, Robotik +2 Münzen, auch ohne Schrift bzw. Fließband');
-  eq([y(['chemie', 'bewaesserung'], 'B'), y(['buchdruck', 'muehlentechnik'], 'F'), y(['kunstduenger', 'ki'], 'W')],
-    [[2, 1, 1], [1, 1, 2], [3, 1, 1]], 'Einzelglieder: Gebirge, Fluss, Kunstdünger neben der Waldkette');
+  eq([y(['chemie', 'bergbau'], 'B'), y(['buchdruck', 'muehlentechnik'], 'F'), y(['kunstduenger', 'ki'], 'W')],
+    [[2, 0, 2], [1, 1, 2], [3, 1, 1]], 'Einzelglieder: Gebirge (seit v119 Bergbau +1 Münze), Fluss, Kunstdünger neben der Waldkette');
+  // v119 (Anweisung des Autors): Bergbau statt Bewässerung – Gebirge bringt 2 Münzen statt 1 Nahrung
+  eq([y([], 'B'), y(['bergbau'], 'B'), TECH_BY_KEY.bergbau.n, TECH_BY_KEY.bergbau.e, TECH_BY_KEY.bewaesserung],
+    [[1, 0, 1], [1, 0, 2], 'Bergbau', 'Gebirge bringt 2 Münzen', undefined], 'Bergbau: Gebirge 1/0/1 → 1/0/2; die Bewässerung gibt es nicht mehr');
   /* Taiga (Russland) seit v95 (Anweisung des Autors): jedes Feld bringt mindestens 1 Nahrung –
      eine Untergrenze nach Technologien und Leuchtturm, kein Zuschlag mehr (bis v94: +1 Nahrung
      im Wald, das kam zu Kunstdünger und KI dazu: [3, 2, 1]). */
@@ -135,9 +138,10 @@ const spotBy = (S, city) => neighbors(city.r, city.c).find(([r, c]) =>
     eq(['G', 'W', 'B', 'F', 'M', 'I'].map(t => tileYield(ru([]), 0, t)),
       [[0, 1, 0], [0, 1, 1], [1, 1, 1], [0, 1, 1], [0, 1, 1], [1, 1, 1]],
       'Taiga: Wald, Gebirge und Meer von 0 auf 1 Nahrung, Grasland, Fluss und Insel wie ohne');
-    eq([tileYield(ru(['ki', 'kunstduenger']), 0, 'W'), tileYield(ru(['segeln']), 0, 'M'), tileYield(ru(['bewaesserung']), 0, 'B'),
-      tileYield(ru(['landwirtschaft']), 0, 'G')], [[3, 1, 1], [0, 2, 1], [1, 1, 1], [0, 2, 0]],
-      '… eine Untergrenze, kein Zuschlag: wo Kunstdünger, Segeln, Bewässerung, Landwirtschaft schon Nahrung bringen, gibt Taiga nichts dazu');
+    eq([tileYield(ru(['ki', 'kunstduenger']), 0, 'W'), tileYield(ru(['segeln']), 0, 'M'), tileYield(ru(['landwirtschaft']), 0, 'G')],
+      [[3, 1, 1], [0, 2, 1], [0, 2, 0]],
+      '… eine Untergrenze, kein Zuschlag: wo Kunstdünger, Segeln, Landwirtschaft schon Nahrung bringen, gibt Taiga nichts dazu');
+    eq(tileYield(ru(['bergbau']), 0, 'B'), [1, 1, 2], 'Gebirge mit Bergbau (v119): die Münze vom Bergbau, die Nahrung von Taiga – bis v118 brachte die Bewässerung sie');
     eq([['W', 'B', 'M'].map(t => tileYield(ru([], 'wachstum'), 0, t)[1]), ['W', 'B', 'M'].map(t => tileYield(mk('griechenland'), 0, t)[1])],
       [[0, 0, 0], [0, 0, 0]], 'ohne Taiga (andere Fähigkeit Russlands, anderes Reich) bleibt es bei 0');
     eq(tileYield(ru([]), 0, 'V'), [0, 0, 0], 'Vulkan bringt auch mit Taiga nichts');
@@ -158,8 +162,8 @@ const spotBy = (S, city) => neighbors(city.r, city.c).find(([r, c]) =>
   const keys = Object.keys(YIELD_TECHS);
   const alle = mk('griechenland', keys);
   eq(['G', 'W', 'B', 'F', 'M', 'I'].map(t => tileYield(alle, 0, t)).concat([cityPopYield(alle, 0)]),
-    [[2, 2, 1], [3, 1, 1], [2, 1, 1], [1, 1, 2], [1, 2, 2], [1, 1, 1], [3, -1, 3]],
-    'alle Ertragstechnologien: dieselben Erträge wie bis v87 (Insel ohne Technologie)');
+    [[2, 2, 1], [3, 1, 1], [2, 0, 2], [1, 1, 2], [1, 2, 2], [1, 1, 1], [3, -1, 3]],
+    'alle Ertragstechnologien: dieselben Erträge wie bis v87 (Insel ohne Technologie) – außer dem Gebirge: seit v119 Bergbau statt Bewässerung');
   eq(keys.filter(k => !TECH_BY_KEY[k]), [], 'jede Ertragstechnologie gibt es');
   // Die Ketten: je Ziel und Feld, nach Grundkosten, jedes Glied mit der Summe bis zu sich
   const kette = on => (YIELD_CHAINS[on] || []).map(ch => ch.map(g => g.k + ' ' + g.y.join('/')));
@@ -167,7 +171,7 @@ const spotBy = (S, city) => neighbors(city.r, city.c).find(([r, c]) =>
   eq(kette('M'), [['astronomie 1/0/0'], ['fischerei 0/1/0', 'segeln 0/2/0', 'containerlogistik 0/2/1']], 'Ketten im Meer');
   eq(kette('G'), [['papier 1/0/0', 'biologie 2/0/0'], ['landwirtschaft 0/1/0', 'gruene_revolution 0/1/1']], 'Ketten im Grasland');
   eq(kette('pop'), [['schrift 1/0/0', 'universitaet 2/0/0'], ['fliessband 0/0/1', 'robotik 0/0/2']], 'Ketten je Bevölkerung');
-  eq([kette('B'), kette('F'), kette('I')], [[['chemie 1/0/0'], ['bewaesserung 0/1/0']], [['buchdruck 1/0/0'], ['muehlentechnik 0/0/1']], []],
+  eq([kette('B'), kette('F'), kette('I')], [[['chemie 1/0/0'], ['bergbau 0/0/1']], [['buchdruck 1/0/0'], ['muehlentechnik 0/0/1']], []],
     'Gebirge und Fluss: ein Glied je Feld, Insel keins');
   const glieder = Object.values(YIELD_CHAINS).flat();
   eq(glieder.flat().map(g => g.k).sort(), keys.slice().sort(), 'jede Ertragstechnologie steht in genau einer Kette');
@@ -422,12 +426,10 @@ const spotBy = (S, city) => neighbors(city.r, city.c).find(([r, c]) =>
   haupt.cap = true;
   S.armies = S.armies.filter(a => a.id !== 502);
   delete S.players[1].techs.stadtmauern; delete S.players[1].techs.burgenbau; S.players[1].power = 0;
-  // Regelbogen und Erstes Spiel sagen „in der Hauptstadt doppelt" – über alles, nicht nur die Bevölkerung
+  // Der Regelbogen sagt „in der Hauptstadt doppelt" – über alles, nicht nur die Bevölkerung
   eq([/Bevölkerung \+ benachbarte Armeen, in der Hauptstadt doppelt/.test(fs.readFileSync(__dirname + '/js/ui/boot.js', 'utf8')),
-    /daneben – in der Hauptstadt doppelt/.test(fs.readFileSync(__dirname + '/js/firstgame.js', 'utf8')),
-    /doppelte Bevölkerung \(Hauptstadt\)/.test(fs.readFileSync(__dirname + '/js/firstgame.js', 'utf8')),
     /population \+ adjacent armies, double in the capital/.test(fs.readFileSync(__dirname + '/js/i18n.js', 'utf8'))],
-  [true, true, false, true], 'Texte: die Hauptstadt verteidigt mit allem doppelt, deutsch und englisch');
+  [true, true], 'Texte: die Hauptstadt verteidigt mit allem doppelt, deutsch und englisch');
   S.wonders = S.wonders.filter(w => w.k !== 'mauer');
   S.players[1].techs.maschinengewehr = true;
   eq([DATA_DE ? DATA_DE.tech.maschinengewehr[1] : TECH_BY_KEY.maschinengewehr.e, DATA_EN.tech.maschinengewehr[1]],
@@ -675,13 +677,12 @@ const spotBy = (S, city) => neighbors(city.r, city.c).find(([r, c]) =>
 }
 // Der Eisenbahnknopf und der Regelbogen nennen 1/10 (v114) – gilt, solange RAIL_STEP stimmt
 {
-  const ui = uiQuelle(), en = fs.readFileSync(__dirname + '/js/i18n.js', 'utf8'), fg = fs.readFileSync(__dirname + '/js/firstgame.js', 'utf8');
+  const ui = uiQuelle(), en = fs.readFileSync(__dirname + '/js/i18n.js', 'utf8');
   eq([RAIL_STEP,
     /und 1\/10, wenn beide eine Eisenbahn haben/.test(ui) && /Bewegung 1\/10 Punkt/.test(ui), /and 1\/10 when both have a railway/.test(en) && /movement 1\/10 point/.test(en)],
   [0.1, true, true], 'Regelbogen und Eisenbahnknopf nennen 1/10, deutsch und englisch');
-  eq([/drei Zügen|drei deiner Züge|1 von 3|Belagerung 1\/3/.test(ui + fg), /three turns|three of your turns|1 of 3/.test(en),
-    /in <b>zwei deiner Züge hintereinander<\/b>/.test(fg) && /Belagerung 1 von 2\./.test(fg)],
-  [false, false, true], 'keine drei Treffer mehr in Regelbogen, Erstem Spiel und Übersetzung – wieder zwei in Folge');
+  eq([/drei Zügen|drei deiner Züge|1 von 3|Belagerung 1\/3/.test(ui), /three turns|three of your turns|1 of 3/.test(en)],
+  [false, false], 'keine drei Treffer mehr in Oberfläche und Übersetzung – wieder zwei in Folge');
 }
 
 /* --- Angriffswert addiert sich je angreifender Armee */
@@ -1543,10 +1544,10 @@ const spotBy = (S, city) => neighbors(city.r, city.c).find(([r, c]) =>
 {
   const S = mk('griechenland');
   const p = S.players[0];
-  p.avail.bewaesserung = true; p.res = { sci: 10, food: 0, coins: 0 };
-  eq(doResearch(S, 0, 'bewaesserung'), null, 'Bewässerung erforscht');
+  p.avail.bergbau = true; p.res = { sci: 10, food: 0, coins: 0 };
+  eq(doResearch(S, 0, 'bergbau'), null, 'Bergbau erforscht');
   const seq = S.logSeq, sci = p.res.sci;
-  eq([doResearch(S, 0, 'bewaesserung'), p.res.sci, logSince(S, seq).length], [T('Schon erforscht.'), sci, 0],
+  eq([doResearch(S, 0, 'bergbau'), p.res.sci, logSince(S, seq).length], [T('Schon erforscht.'), sci, 0],
     'ein zweites Mal: abgelehnt, nichts bezahlt, nichts gewürfelt');
 }
 
@@ -1584,7 +1585,7 @@ const spotBy = (S, city) => neighbors(city.r, city.c).find(([r, c]) =>
 
 /* Keramik + Dampfmaschine: bis 3x wachsen, davon 1x gratis */
 {
-  const S = mk('griechenland', ['keramik', 'dampfmaschine', 'landwirtschaft', 'bewaesserung']);
+  const S = mk('griechenland', ['keramik', 'dampfmaschine', 'landwirtschaft', 'bergbau']);
   const c = capitalOf(S, 0); c.pop = 3; c.grown = 0; c.born = 0;
   const lim = growLimits(S, 0);
   eq([lim.max, lim.free], [3, 1], 'Keramik+Dampfmaschine = max 3, davon 1 gratis');
@@ -2105,9 +2106,9 @@ const spotBy = (S, city) => neighbors(city.r, city.c).find(([r, c]) =>
   eq(TECH_BY_KEY.dampfmaschine.e, '1× zusätzliches, kostenloses Wachstum pro Stadt', 'Dampfmaschine zeigt das Gratis-Wachstum');
   const prod = techsIn(1, 0).map(t => t.c);
   eq(prod, prod.slice().sort((a, b) => a - b), 'Techs sind nach Kosten sortiert');
-  // v82: Bewässerung (1) steht in der Liste hinten, auf der Leiter vorn – es zählen die Kosten
-  eq(techsIn(1, 0).map(t => t.n), ['Bewässerung', 'Fischerei', 'Rad', 'Keramik', 'Landwirtschaft'],
-    'Bewässerung (1) vor Fischerei (2) … Landwirtschaft (5) – nach Kosten, nicht nach Listenplatz');
+  // v82: Bewässerung (seit v119 Bergbau, 1) steht in der Liste hinten, auf der Leiter vorn – es zählen die Kosten
+  eq(techsIn(1, 0).map(t => t.n), ['Bergbau', 'Fischerei', 'Rad', 'Keramik', 'Landwirtschaft'],
+    'Bergbau (1) vor Fischerei (2) … Landwirtschaft (5) – nach Kosten, nicht nach Listenplatz');
 }
 
 /* ==================================================== Nahrungsproduktion */
@@ -3493,7 +3494,7 @@ const cityPlace = (S, pi, cap) => within(cap.r, cap.c, 9).find(([r, c]) =>
 
 /* ============================ Techtree (v82, Anweisung des Autors)
    Der frühere „alternative Techtree" (v70, v74) ist seit v82 der einzige: Forschung
-   Mathematik 1, Astronomie 2, Philosophie 3, Schrift 4 · Produktion Bewässerung 1,
+   Mathematik 1, Astronomie 2, Philosophie 3, Schrift 4 · Produktion Bewässerung (seit v119 Bergbau) 1,
    Landwirtschaft 5 · Forschung in der Industrialisierung Chemie 11, Biologie 12,
    Wissenschaftliche Methode 15. Die alten Kosten (bis v81 der Standard) gibt es nur noch
    in Partien, die vor v82 begonnen haben (S.oldTree, OLD_TECH_COSTS). Feld, Zeitalter und Wirkung sind in beiden gleich.                           */
@@ -3508,13 +3509,13 @@ const cityPlace = (S, pi, cap) => within(cap.r, cap.c, 9).find(([r, c]) =>
   const STD = mkT('england', false), OLD = mkT('england', true);
 
   const neu = { mathematik: 1, astronomie: 2, philosophie: 3, schrift: 4, chemie: 11, biologie: 12,
-    wiss_methode: 15, bewaesserung: 1, landwirtschaft: 5 };
+    wiss_methode: 15, bergbau: 1, landwirtschaft: 5 };
   eq(Object.fromEntries(Object.keys(neu).map(k => [k, TECH_BY_KEY[k].c])), neu,
     'Techtree: die neun Kosten des früheren alternativen Techtrees sind die Grundkosten');
   eq(OLD_TECH_COSTS, {
     schrift: 1, mathematik: 2, astronomie: 3, philosophie: 4,
     wiss_methode: 11, chemie: 12, biologie: 15,
-    landwirtschaft: 1, bewaesserung: 5,
+    landwirtschaft: 1, bergbau: 5,
     theologie: 10, buerokratie: 8, militaergericht: 13, nationalismus: 11, stahl: 8, burgenbau: 7,
     kunstduenger: 14, dampfmaschine: 11, eisenbahn: 13,
   }, 'alter Techtree: die neun Kosten bis v81 und die neun bis v104 (die drei militärischen gelten seit v108 wieder überall)');
@@ -3542,11 +3543,11 @@ const cityPlace = (S, pi, cap) => within(cap.r, cap.c, 9).find(([r, c]) =>
 
   // Die Leitern im Bogen folgen den Kosten der Partie
   eq(leiter(STD, 0), ['mathematik', 'astronomie', 'philosophie', 'schrift'], 'Standard: Forschung/Antike nach Kosten 1–4');
-  eq(leiter(STD, 1), ['bewaesserung', 'fischerei', 'rad', 'keramik', 'landwirtschaft'], 'Standard: Produktion/Antike nach Kosten 1–5');
+  eq(leiter(STD, 1), ['bergbau', 'fischerei', 'rad', 'keramik', 'landwirtschaft'], 'Standard: Produktion/Antike nach Kosten 1–5');
   eq(leiter(STD, 0, 2), ['chemie', 'biologie', 'elektrizitaet', 'wiss_methode'],
     'Standard: Forschung/Industrialisierung Chemie 11, Biologie 12, Elektrizität 13, Wiss. Methode 15');
   eq(leiter(OLD, 0), ['schrift', 'mathematik', 'astronomie', 'philosophie'], 'alter Techtree: Forschung/Antike wie bis v81');
-  eq(leiter(OLD, 1), ['landwirtschaft', 'fischerei', 'rad', 'keramik', 'bewaesserung'], 'alter Techtree: Produktion/Antike wie bis v81');
+  eq(leiter(OLD, 1), ['landwirtschaft', 'fischerei', 'rad', 'keramik', 'bergbau'], 'alter Techtree: Produktion/Antike wie bis v81');
   eq(leiter(OLD, 0, 2), ['wiss_methode', 'chemie', 'elektrizitaet', 'biologie'],
     'alter Techtree: Forschung/Industrialisierung wie bis v81 (11/12/13/15)');
   {
@@ -3576,7 +3577,7 @@ const cityPlace = (S, pi, cap) => within(cap.r, cap.c, 9).find(([r, c]) =>
     'alter Techtree: OLD_TECH_COSTS, sonst dieselben Grundkosten');
 
   // Was der Spieler zahlt: Vergünstigungen setzen auf die Grundkosten der Partie auf
-  const SECHS = ['schrift', 'mathematik', 'astronomie', 'philosophie', 'landwirtschaft', 'bewaesserung'];
+  const SECHS = ['schrift', 'mathematik', 'astronomie', 'philosophie', 'landwirtschaft', 'bergbau'];
   const kosten = S => SECHS.map(k => techCost(S, 0, TECH_BY_KEY[k]));
   eq(kosten(STD), [4, 1, 2, 3, 5, 1], 'Standard: Kosten 4/1/2/3 und 5/1');
   eq(kosten(OLD), [1, 2, 3, 4, 1, 5], 'alter Techtree: Kosten 1/2/3/4 und 1/5');
@@ -3738,7 +3739,7 @@ const cityPlace = (S, pi, cap) => within(cap.r, cap.c, 9).find(([r, c]) =>
   const ki = K.players.findIndex(p => p.civ === 'russland');
   eq(growPrice(K, ki, capitalOf(K, ki)), { food: 0, coins: 2 }, 'Kolonisten und Fruchtbarkeit zusammen: keine Nahrung, doppelte Münzen');
   // keine Prüfung der Grundfähigkeit ohne Zivilisation mehr im Quelltext
-  const quelle = ['engine', 'expansion', 'bots', 'ki', 'marathon', 'einfach']
+  const quelle = ['engine', 'expansion', 'bots', 'ki', 'marathon', 'lehrgang']
     .map(n => fs.readFileSync(`${__dirname}/js/${n}.js`, 'utf8')).join('\n') + uiQuelle();
   eq((quelle.match(/isAbil\([^)]*'basis'\)/g) || []).length, 0, "kein isAbil(…, 'basis') mehr im Quelltext");
 }
@@ -4562,11 +4563,6 @@ const spielArt = mode => mode === 'duell'
   eq([ab('england:gruenden').e, en('england', 'gruenden')].map(t => /die Hälfte \(aufgerundet\)|half \(rounded up\)/.test(t) &&
     /doppelt|double/.test(t) && !/Basiskosten|base cost|Kartografie|Cartography/.test(t)), [true, true],
     'Kolonisten (v100): die Hälfte, aufgerundet, Wachstum doppelt – keine Sonderregel mit Kartografie mehr');
-  // das Erste Spiel (Griechenland, Grundfähigkeit) erklärt den Rabatt mit denselben Zahlen
-  eq(FG_BY_ID.faehigkeit.gut(), T('Griechenland forscht günstiger: Jede Technologie kostet %s weniger in der Antike, %s im Mittelalter, %s in der Industrialisierung und %s in der Moderne (die Singularität %s).', ...GREEK_DISCOUNT),
-    'Erstes Spiel: der Satz zur Fähigkeit liest GREEK_DISCOUNT');
-  eq(/1 weniger in der Antike, 1 im Mittelalter, 2 in der Industrialisierung und 2 in der Moderne \(die Singularität 5\)/.test(FG_BY_ID.faehigkeit.gut()), true,
-    '… 1/1/2/2/5');
 }
 
 /* Startausgleich (v85, Anweisung des Autors): im allerersten Zug bekommt der Zweite in der
@@ -5810,394 +5806,6 @@ const spielArt = mode => mode === 'duell'
   eq(!!S.over, true, 'Partie mit menschlichem Spieler endet (' + (S.over ? S.over.how : 'offen') + ')');
   console.log('       Runde ' + S.round + ', Bevölkerung ' + S.players.map((p, i) => popOf(S, i)).join('/'));
 }
-
-/* ==================================================== Erstes Spiel (v92, umgebaut v93)
-   Eine ganze Partie mit Zielen, Tipps und Schienen (js/firstgame.js). Geprüft wird: der
-   Aufbau (Karte, Würfel, Schritte), dass in den späteren Zeitaltern etwa die Hälfte fehlt,
-   dass die beiden Gründungsrätsel genau eine Lösung haben, dass jeder Weg mit der
-   Musterlösung zum Sieg führt – und zwar auf diesem Weg –, dass die Schienen ablehnen, was
-   den Verlauf verlassen würde, und dass sie auch zufälliges Spiel aushalten, ohne dass eine
-   Lektion übersprungen wird. Die Oberfläche (Seite vor der Partie, blasse Kacheln) fährt
-   smoke.js.
-   ACHTUNG: fgSetup schreibt die globalen S und ui – am Ende wird ui
-   zurückgesetzt, sonst griffen die Würfel des Ersten Spiels (fgNextDie) in spätere Partien. */
-// Spielt bis zum Ende oder bis zum Schritt `bis` (dort wird angehalten, bevor er gelöst wird)
-function fgLauf(pfad, opts) {
-  const o = opts || {};
-  if (!o.weiter) fgSetup(pfad);
-  const spur = [];
-  let guard = 0;
-  while (guard++ < 400) {
-    const st = fgSchritt();
-    if (!st || st.ende || st.id === o.bis) break;
-    if (st.fertig()) { fgVor(); continue; }
-    if (o.zufall) { o.zufall(st); fgNachholen(); if (fgSchritt() !== st) continue; }
-    spur.push(st.id + '@' + S.round);
-    st.loesung();
-    fgNachholen();
-  }
-  return spur;
-}
-const fgStand = () => JSON.stringify([S.round, S.over && S.over.how, S.cities, S.armies, S.players.map(p => [p.techs, p.power, p.res])]);
-const FG_GEMEINSAM = FG_STEPS.filter(st => !st.pfad && !st.ende).map(st => st.id);
-{
-  const ids = FG_STEPS.map(st => st.id);
-  eq(new Set(ids).size, ids.length, 'Erstes Spiel: jeder Schritt hat eine eigene id');
-  eq(FG_STEPS.every(st => st.t && typeof st.fertig === 'function'), true, 'jeder Schritt hat Titel und Zielprüfung');
-  eq(FG_STEPS.filter(st => !st.ende).every(st => typeof st.ziel === 'function' && typeof st.loesung === 'function'), true,
-    'jeder Schritt nennt ein Ziel und hat eine Musterlösung');
-  eq(FG_STEPS.filter(st => !st.ende).every(st => typeof st.tipp === 'function'), true, 'und einen Tipp auf Wunsch');
-  eq([FG_GEMEINSAM.length, ...FG_WEGE.map(p => FG_STEPS.filter(st => st.pfad === p).length)], [17, 2, 2, 4],
-    '17 gemeinsame Schritte (Runde 1–4 samt Würfel), dann 2 / 2 / 4 je Weg');
-  eq([FG_GEMEINSAM[0], FG_GEMEINSAM.indexOf('wuerfel') === FG_GEMEINSAM.indexOf('gratis') + 1, FG_STEPS.some(st => st.wahl)],
-    ['hauptstadt', true, false], 'v93: keine Wahl mehr in Runde 5 – der Würfel kommt gleich nach dem kostenlosen Forschen');
-  // Würfel nur im Ersten Spiel: ohne ui.fg bleibt es beim echten Wurf
-  ui = { sel: null, army: null, mode: null, botTimer: null };
-  { const W = mk('griechenland'), vorher = W.seed, v = d6(W, 'Test');
-    eq([v >= 1 && v <= 6, W.seed !== vorher], [true, true], 'ohne Erstes Spiel würfelt d6 echt (der Startwert läuft weiter)'); }
-}
-{
-  fgSetup('militaer');
-  eq([S.map.rows.length, S.map.rows[0].length, S.duel], [10, 13, true], 'Erstes Spiel: Karte 10 × 13, Duell');
-  eq(S.players.map(p => p.civ + ':' + p.kind + ':' + p.ability), ['griechenland:human:basis', 'england:ki:basis'],
-    'Griechenland (Mensch) gegen England (Spielerart KI, nach Drehbuch)');
-  eq(S.cities.map(c => [c.owner, c.r, c.c, c.pop]), [[0, 5, 2, 1], [1, 3, 9, 1]], 'Hauptstädte 5/2 und 3/9');
-  eq([S.cur, S.ev, S.wo, S.oldTree], [FG_ICH, null, false, false], 'Griechenland beginnt, ohne Erweiterungen, im heutigen Techtree');
-  eq([S.fg.pfad, S.fg.schritt], ['militaer', 'hauptstadt'], 'v93: der Weg steht schon vor der ersten Runde fest');
-  eq(TECHS.filter(t => t.age === 0 && S.players[0].avail[t.k]).map(t => t.k).sort(), FG_ANTIKE[FG_ICH].slice().sort(),
-    'Griechenlands Antike: genau die vorgesehenen Technologien');
-  eq(fgGratis().map(t => t.k).sort(), ['mathematik', 'taktik'], 'in Runde 1 kostenlos: Mathematik und Taktik');
-  eq(S.log.filter(l => l.c === 'roll' && /Verfügbarkeit/.test(l.m)).length > 10, true, 'die Würfe stehen trotzdem im Protokoll');
-  fgSetup();
-  eq([S.fg.pfad, /Weg/.test(fgVeto({ art: 'forschen', k: 'mathematik' }) || ''), /Weg/.test(fgZugendeRegel() || '')],
-    [null, true, true], 'ohne Weg (Spielstand von v92) geht nichts, bis er gewählt ist');
-}
-/* Spätere Zeitalter (v93, Anweisung des Autors: „nicht immer alle"): fest, aber wie gewürfelt –
-   etwa die Hälfte, in keinem Feld alle, in keinem keine; alles, was Ziele und Tipps nennen,
-   ist dabei. Die Augen passen zum Ergebnis (4–6 / 1–3) und streuen. */
-{
-  const spaet = TECHS.filter(t => t.age > 0 && techActive({ wo: false }, t));
-  const da = spaet.filter(t => fgVerfuegbar(FG_ICH, t.k));
-  eq([da.length, spaet.length, da.length / spaet.length > 0.4 && da.length / spaet.length < 0.6], [24, 46, true],
-    'Griechenland ab dem Mittelalter: 24 von 46 verfügbar – etwa die Hälfte');
-  const zellen = [];
-  for (let f = 0; f < 4; f++) for (let a = 1; a < 4; a++) {
-    const l = spaet.filter(t => t.f === f && t.age === a), n = l.filter(t => fgVerfuegbar(FG_ICH, t.k)).length;
-    if (!(n >= 1 && n < l.length)) zellen.push(`${FIELDS[f]}/${AGES[a]}: ${n} von ${l.length}`);
-  }
-  eq(zellen, [], 'in jedem Feld und Zeitalter mindestens eine, aber nie alle');
-  const genannt = ['papier', 'universitaet', 'biologie', 'wiss_methode', 'theologie'];
-  eq(genannt.filter(k => !fgVerfuegbar(FG_ICH, k)), [], 'was Ziele und Tipps nennen, gibt es');
-  eq(['schiesspulver', 'kundschafterei', 'spionage', 'internet', 'kolonialismus', 'eisenbahn', 'raketentechnik', 'atomwaffen']
-    .filter(k => fgVerfuegbar(FG_ICH, k)), [], 'was das Erste Spiel nicht erklärt, gibt es nicht');
-  const alle = TECHS.flatMap(t => [FG_ICH, FG_ER].map(pi => [pi, t.k]));
-  eq(alle.filter(([pi, k]) => (fgWurf(pi, k) >= 4) !== fgVerfuegbar(pi, k) || fgWurf(pi, k) < 1 || fgWurf(pi, k) > 6), [],
-    'die Augen passen zum Ergebnis: 4–6 verfügbar, 1–3 nicht');
-  eq([new Set(alle.filter(([pi, k]) => fgVerfuegbar(pi, k)).map(([pi, k]) => fgWurf(pi, k))).size,
-    new Set(alle.filter(([pi, k]) => !fgVerfuegbar(pi, k)).map(([pi, k]) => fgWurf(pi, k))).size], [3, 3],
-  'und streuen wie echte Würfe (alle sechs Augen kommen vor)');
-  eq(fgWurf(FG_ICH, 'alchemie', 1) <= 2, true, 'mit Philosophie-Bonus fällt eine nicht verfügbare höchstens auf 2');
-}
-/* Der Würfel im Bogen (Schritt „wuerfel"): Mathematik und Taktik haben das Mittelalter in
-   Forschung und Militär geöffnet – eine blasse Kachel dort ist durchgefallen und sagt das;
-   eine aus einem Feld, das noch nicht offen ist, sagt „noch nicht ausgewürfelt". */
-{
-  fgLauf('wissenschaft', { bis: 'gratis' });
-  fgSieht('blass', 'astronomie');
-  eq(S.fg.flags.blass || null, null, 'eine blasse Kachel vor dem Würfel-Schritt zählt noch nicht');
-  fgLauf('wissenschaft', { bis: 'wuerfel', weiter: true });
-  eq(fgOffeneFelder(1), [0, 2], 'nach dem kostenlosen Forschen ist das Mittelalter in Forschung und Militär offen');
-  eq(fgDurchgefallen(1).map(t => t.k).sort(), ['alchemie', 'buchdruck', 'burgenbau', 'schiesspulver'],
-    'durchgefallen: Alchemie, Buchdruck, Burgenbau, Schießpulver');
-  eq(/Forschung: 2 von 4 · Militär: 1 von 3/.test(fgSchritt().stand()), true, 'der Stand zählt nach: ' + fgSchritt().stand());
-  eq(/Eins nach dem anderen/.test(fgVeto({ art: 'forschen', k: 'rad' }) || ''), true, 'beim Würfel wird nicht geforscht');
-  const nein = fgBlassText('alchemie'), noch = fgBlassText('segeln');
-  eq([new RegExp(`Würfel zeigte ${fgWurf(FG_ICH, 'alchemie')}`).test(nein), fgWurf(FG_ICH, 'alchemie') <= 3, /noch nicht ausgewürfelt/.test(noch)],
-    [true, true, true], 'blasse Kachel: durchgefallen mit der Augenzahl des Protokolls – oder noch nicht ausgewürfelt');
-  eq(S.log.some(l => l.c === 'roll' && l.m.includes(`🎲 ${fgWurf(FG_ICH, 'alchemie')} — Verfügbarkeit Alchemie`)), true,
-    'dieselbe Zahl steht im Protokoll');
-  fgSieht('blass', 'segeln');
-  fgSieht('blass', 'papier');
-  eq(fgSchritt().fertig(), false, 'noch nicht Ausgewürfeltes oder Verfügbares zählt nicht');
-  fgSieht('blass', 'buchdruck');
-  eq([fgSchritt().fertig(), S.fg.flags.blass], [true, 'buchdruck'], 'eine durchgefallene Kachel – Ziel erreicht');
-  fgVor();
-  const gut = FG_BY_ID[S.fg.gut].gut();
-  eq([/Buchdruck ist durchgefallen/.test(gut), /50 %/.test(gut), /4, 5 oder 6/.test(gut)], [true, true, true],
-    'die Rückmeldung nennt die Kachel und die 50 %');
-}
-/* Die beiden Gründungsrätsel haben genau eine Lösung: Runde 1 der beste Nahrungsplatz,
-   Runde 2 der beste Wissenschaftsplatz (unter den bezahlbaren). */
-{
-  fgLauf('militaer', { bis: 'gruenden1' });
-  const n = fgBestePlaetze('food');
-  eq([n.list, n.best], [[[5, 5]], 5], 'Runde 1: genau ein Feld bringt die meiste Nahrung (5/5, +5)');
-  fgLauf('militaer', { bis: 'gruenden2', weiter: true });
-  const w = fgBestePlaetze('sci');
-  eq([w.list, w.best], [[[2, 3]], 6], 'Runde 2: genau ein Feld bringt die meiste Wissenschaft (2/3, +6)');
-  eq(fgWegFelder(), [[5, 3], [5, 4]], 'die Straße gehört auf die beiden Felder zwischen den Städten');
-}
-/* Jeder Weg mit der Musterlösung: Sieg auf diesem Weg, in dieser Runde – zweimal gespielt
-   genau gleich (die Würfel hängen nur am Anlass, nicht an der Reihenfolge). Der Forschungsweg
-   siegt seit v97 in Runde 7 (bis v96 in Runde 6): Griechenlands Rabatt und die Wissenschaftliche
-   Methode ziehen weniger ab, in Runde 5 reicht es nicht mehr für die Moderne in allen vier Feldern.
-   Der Wirtschaftsweg siegt seit v102 in Runde 7 (bis v101 in Runde 6): im Duell braucht es mit
-   Theologie eine höhere Schwelle (Anweisung des Autors), dafür eine Runde Wachstum mehr; seit v115
-   wächst er dabei auch kostenlos (die Dampfmaschine, die er unterwegs erforscht, bringt das seither –
-   ohne es wäre es Runde 8). Der Militärweg siegt in Runde 6 – v114 in Runde 7, als die Hauptstadt erst
-   nach dem dritten Treffer fiel (seit v115 zurückgenommen). */
-/* Militärweg (v114): Beim ersten Betreten von „Belagern" (Runde 5) gab es noch keinen Angriff – bis v113
-   stand dort trotzdem „Im letzten Zug reichte es nicht: Angriff 0, Verteidigung 6". Der Satz kommt nur
-   nach einem echten Versuch. */
-{
-  fgLauf('militaer', { bis: 'm_belagern' });
-  const ohne = fgPlain(FG_BY_ID.m_belagern.info());
-  S.fg.letzter = { runde: S.round - 1, a: 4, d: 6, n: 1 };
-  const mit = fgPlain(FG_BY_ID.m_belagern.info());
-  eq([/reichte es nicht/.test(ohne), /zwei deiner Züge hintereinander/.test(ohne), /reichte es nicht: Angriff 4, Verteidigung 6/.test(mit)],
-    [false, true, true], 'Erstes Spiel, Militärweg: „reichte es nicht" nur nach einem Versuch');
-}
-for (const [pfad, art, runde] of [['militaer', /^Militärsieg/, 6], ['wirtschaft', /^Wirtschaftssieg/, 7], ['wissenschaft', /^Forschungssieg/, 7]]) {
-  const spur = fgLauf(pfad);
-  eq([S.over && S.over.winner, art.test(S.over && S.over.how), S.round], [FG_ICH, true, runde],
-    `Erstes Spiel, ${pfad}: Sieg auf diesem Weg in Runde ${runde} (${S.over && S.over.how})`);
-  eq([fgSchritt().id, FG_GEMEINSAM.filter(id => !S.fg.betreten[id])], ['ende', []], `${pfad}: alle gemeinsamen Schritte gesehen, dann „Gewonnen"`);
-  const stand = fgStand();
-  const spur2 = fgLauf(pfad);
-  eq([spur2.join(' '), fgStand()], [spur.join(' '), stand], `${pfad}: ein zweiter Durchgang verläuft genau gleich`);
-  // in keinem Zeitalter alle: auch was die Partie tatsächlich ausgewürfelt hat
-  const g = S.players[FG_ICH];
-  eq(TECHS.filter(t => t.age > 0 && g.avail[t.k] && !FG_SPAETER.includes(t.k)).map(t => t.k), [],
-    `${pfad}: verfügbar wurde nur, was FG_SPAETER vorsieht`);
-}
-// Der Weg führt durch den gemeinsamen Teil: Runde 3 und 4 je eine eigene Technologie
-{
-  const runden = {};
-  for (const pfad of FG_WEGE) {
-    fgLauf(pfad, { bis: 'zug4' });
-    runden[pfad] = [fgRestTech(3), fgRestTech(4)].map(k => k + (has(S.players[FG_ICH], k) ? '✓' : ''));
-  }
-  eq(runden, { militaer: ['belagerung✓', 'eisenverarbeitung✓'], wirtschaft: ['keramik✓', 'demokratie✓'], wissenschaft: ['schrift✓', 'papier✓'] },
-    'Runde 3/4: Belagerungsmaschinen und Eisenverarbeitung · Keramik und Demokratie · Schrift und Papier');
-  fgLauf('wissenschaft', { bis: 'zug4' });
-  eq(/Neu ausgewürfelt – Forschung, Industrialisierung: Biologie, Wissenschaftliche Methode\./.test(FG_BY_ID.rest4.gut()), true,
-    'Forschung, Runde 4: die Rückmeldung nennt, was in der Industrialisierung ausgewürfelt wurde');
-  // v108: Eisenverarbeitung macht Macht haltbarer statt billiger – so sagen es Tipp und Rückmeldung
-  fgLauf('militaer', { bis: 'm_erobern' });
-  eq([/ein Drittel deiner Macht/.test(FG_BY_ID.rest4.tipp()), FG_BY_ID.rest4.gut(), /1\/3 verloren/.test(FG_BY_ID.m_erobern.info())],
-    [true, 'Deine Macht hält jetzt länger.', true], 'Militär: Eisenverarbeitung – Tipp, Rückmeldung und Runde 6 nennen den Verlust von 1/3');
-}
-// Englands Drehbuch im gemeinsamen Teil: Belagerung in Runde 2, die Stadt hält in Runde 3
-{
-  fgLauf('militaer', { bis: 'belagert' });
-  const ziel = fgStadt2(), e = fgErArmee();
-  eq([!!e, e && hexDistance(e.r, e.c, ziel.r, ziel.c), S.sieges['1|' + ziel.id], S.fg.angriff && [S.fg.angriff.a, S.fg.angriff.d]],
-    [true, 1, 1, [3, 2]], 'Runde 2: Englands Armee steht neben der neuen Stadt und siegt 3 : 2 – Belagerung 1/2');
-  fgLauf('militaer', { bis: 'flanke', weiter: true });
-  eq([S.sieges['1|' + ziel.id] || 0, S.fg.angriff.runde, S.fg.angriff.a <= S.fg.angriff.d, ziel.owner], [0, 3, true, FG_ICH],
-    'Runde 3: die Stadt hält, die Belagerung ist gebrochen');
-  fgLauf('militaer', { bis: 'm_belagern', weiter: true });
-  eq([!!fgErArmee(), armiesOf(S, FG_ER).every(a => hexDistance(a.r, a.c, 3, 9) === 1), powerOf(S, FG_ER) > 0], [false, true, true],
-    'Runde 4: die Armee ist flankiert, England verteidigt sich mit einer Armee an der Hauptstadt und Macht');
-}
-/* Schienen im gemeinsamen Teil: falscher Schritt, falscher Platz, falsche Straße, Armeen und
-   Macht in der falschen Reihenfolge, Zugende zur falschen Zeit. */
-{
-  fgSetup('militaer');
-  const nein = (a, muster, was) => { const v = fgVeto(a); eq(!!v && muster.test(v), true, was + ` (${v})`); };
-  const ja = (a, was) => eq(fgVeto(a), null, was);
-  nein({ art: 'forschen', k: 'mathematik' }, /Eins nach dem anderen/, 'Schritt 1: Forschen ist noch nicht dran');
-  eq(typeof fgZugendeRegel(), 'string', 'Schritt 1: der Zug kann noch nicht enden');
-  fgLauf('militaer', { bis: 'gratis', weiter: true });
-  nein({ art: 'forschen', k: 'rad' }, /kostet 2/, 'kostenlos forschen: das Rad kostet etwas');
-  ja({ art: 'forschen', k: 'mathematik' }, 'kostenlos forschen: Mathematik geht');
-  fgLauf('militaer', { bis: 'gruenden1', weiter: true });
-  nein({ art: 'gruenden', r: 5, c: 6 }, /4 🌾/, 'gründen: 5/6 brächte nur +4 Nahrung');
-  ja({ art: 'gruenden', r: 5, c: 5 }, 'gründen: 5/5 ist der beste Platz');
-  nein({ art: 'wachsen', city: fgCap(), mode: 'paid' }, /Eins nach dem anderen/, 'gründen: Wachsen kommt danach');
-  fgLauf('militaer', { bis: 'strasse', weiter: true });
-  nein({ art: 'forschen', k: 'schrift' }, /Straße braucht/, 'Handelsroute: nur das Rad');
-  nein({ art: 'strasse', r: 4, c: 2 }, /nicht zwischen/, 'Handelsroute: keine Straße abseits des Wegs');
-  ja({ art: 'strasse', r: 5, c: 3 }, 'Handelsroute: 5/3 liegt auf dem Weg');
-  fgLauf('militaer', { bis: 'belagert', weiter: true });
-  const ziel = fgStadt2();
-  nein({ art: 'macht', n: 1 }, /Macht wirkt über Armeen/, 'belagert: erst die Armee, dann die Macht');
-  eq(/Die Stadt fiele/.test(fgZugendeRegel()), true, 'belagert: der Zug endet nicht, solange die Stadt fiele');
-  nein({ art: 'forschen', k: 'schrift' }, /Eins nach dem anderen/, 'belagert: erst die Stadt schützen');
-  buildArmy(S, FG_ICH, ziel);
-  const armee = armyAt(S, ziel.r, ziel.c);
-  nein({ art: 'armee', city: fgCap() }, /Eine Armee reicht/, 'belagert: eine zweite Armee ist nicht nötig');
-  nein({ art: 'ziehen', army: armee, r: 4, c: 4 }, /direkt neben/, 'belagert: die Armee gehört neben die Stadt');
-  ja({ art: 'ziehen', army: armee, r: 4, c: 6 }, 'belagert: 4/6 liegt neben der Stadt');
-  moveArmy(S, armee, 4, 6);
-  ja({ art: 'macht', n: 1 }, 'belagert: jetzt wirkt Macht');
-  buyPower(S, FG_ICH, 1);
-  eq(fgGehalten(), true, 'belagert: Verteidigung 3 gegen Angriff 3 – die Stadt hält');
-  fgNachholen();
-  eq(fgSchritt().id, 'rest3', 'Ziel erreicht – weiter zum nächsten Schritt');
-  // Runde 3 auf dem Militärweg: erst die Belagerungsmaschinen
-  nein({ art: 'forschen', k: 'schrift' }, /Erst Belagerungsmaschinen/, 'Runde 3, Militär: erst Belagerungsmaschinen');
-  ja({ art: 'forschen', k: 'belagerung' }, 'Runde 3, Militär: Belagerungsmaschinen gehen');
-  const r3 = fgZugendeRegel();
-  eq(!!(r3 && r3.frage && /Belagerungsmaschinen noch nicht/.test(r3.frage)), true, 'Zugende fragt erst nach (' + (r3 && r3.frage) + ')');
-  doResearch(S, FG_ICH, 'belagerung');
-  ja({ art: 'forschen', k: 'schrift' }, 'danach ist die übrige Forschung frei');
-  const r3b = fgZugendeRegel();
-  eq(!!(r3b && r3b.frage && /forschen/.test(r3b.frage)), true, 'nichts verschenken: Zugende fragt erst nach (' + (r3b && r3b.frage) + ')');
-  nein({ art: 'ziehen', army: armee, r: 4, c: 5 }, /Eins nach dem anderen/, 'nichts verschenken: die Armee bleibt stehen');
-  fgLauf('militaer', { bis: 'flanke', weiter: true });
-  nein({ art: 'macht', n: 1 }, /Erst beide Armeen/, 'Gegenangriff: erst beide Armeen in Stellung');
-  eq(/stünde noch/.test(fgZugendeRegel()), true, 'Gegenangriff: der Zug endet nicht, solange die Armee steht');
-  buildArmy(S, FG_ICH, ziel);
-  const zwei = armyAt(S, ziel.r, ziel.c);
-  nein({ art: 'ziehen', army: zwei, r: 5, c: 7 }, /Englands Stadt/, 'Gegenangriff: nicht neben Englands Stadt');
-  nein({ art: 'ziehen', army: zwei, r: 4, c: 5 }, /neben die englische/, 'Gegenangriff: neben die englische Armee');
-  ja({ art: 'ziehen', army: zwei, r: 4, c: 7 }, 'Gegenangriff: 4/7 liegt neben ihr');
-  nein({ art: 'armee', city: fgCap() }, /Zwei Armeen reichen/, 'Gegenangriff: keine dritte Armee');
-  // Wirtschaftssieg auf einem anderen Weg: würde Wachsen die Schwelle reißen, lehnt die Schiene ab
-  const alt = citiesOf(S, FG_ER).map(c => c.pop);
-  citiesOf(S, FG_ER).forEach(c => { c.pop = 1; });
-  const v = fgSchwellenVeto({ art: 'wachsen', city: fgCap(), mode: 'paid' });
-  eq(/Wirtschaftssieg.*anders/.test(v || ''), true, 'Militärweg: kein Wirtschaftssieg durch Wachsen (' + v + ')');
-  S.fg.pfad = 'wirtschaft';
-  eq(fgSchwellenVeto({ art: 'wachsen', city: fgCap(), mode: 'paid' }), null, 'Wirtschaftsweg: die Schwelle zu reißen ist das Ziel – jederzeit');
-  citiesOf(S, FG_ER).forEach((c, i) => { c.pop = alt[i]; });
-}
-// Runde 3 auf den anderen Wegen: Keramik bzw. Schrift zuerst
-{
-  for (const [pfad, k, n] of [['wirtschaft', 'keramik', 'Keramik'], ['wissenschaft', 'schrift', 'Schrift']]) {
-    fgLauf(pfad, { bis: 'rest3' });
-    eq([fgSchritt().id, new RegExp('Erst ' + n).test(fgVeto({ art: 'forschen', k: k === 'keramik' ? 'schrift' : 'keramik' }) || ''), fgVeto({ art: 'forschen', k })],
-      ['rest3', true, null], `Runde 3, ${pfad}: erst ${n}`);
-  }
-}
-// Schienen auf den Wegen
-{
-  fgLauf('militaer', { bis: 'm_belagern' });
-  const a = armiesOf(S, FG_ICH)[0];
-  eq(/andere Stadt/.test(fgVeto({ art: 'ziehen', army: a, r: 6, c: 7 }) || ''), true, 'Militärweg: kein Feld vor Englands anderer Stadt');
-  eq(/Singularität/.test(fgVeto({ art: 'forschen', k: 'singularitaet' }) || ''), true, 'Militärweg: keine Singularität');
-  eq(fgZugendeRegel() && !!fgZugendeRegel().frage, true, 'Militärweg: reicht der Angriff nicht, fragt das Zugende nach');
-  fgLauf('wirtschaft', { bis: 'w_wachsen' });
-  const b = armiesOf(S, FG_ICH)[0];
-  eq(/friedlich/.test(fgVeto({ art: 'ziehen', army: b, r: b.r - 1, c: b.c }) || ''), true, 'Wirtschaftsweg: Armeen bleiben stehen');
-  eq(/friedlich/.test(fgVeto({ art: 'armee', city: fgCap() }) || ''), true, 'Wirtschaftsweg: keine neuen Armeen');
-  eq(fgSchwellenVeto({ art: 'wachsen', alle: true, mode: 'paid' }), null, 'Wirtschaftsweg: Wachsen über die Schwelle ist das Ziel');
-  fgLauf('wissenschaft', { bis: 's_moderne' });
-  eq(fgVeto({ art: 'forschen', k: 'singularitaet' }), null, 'Forschungsweg: die Singularität ist frei');
-  eq(/Raketentechnik/.test(fgFriedlich({ art: 'forschen', k: 'raketentechnik' }) || ''), true,
-    'Forschungsweg: Raketentechnik nicht, solange eine Armee damit Englands Stadt erreichte');
-}
-/* Alle Texte auf Englisch: jeder Schritt jedes Wegs einmal gezeichnet (Titel, Ziel, Stand,
-   Lage, Tipp, Rückmeldung) – keine Lücke im Wörterbuch. Dazu die Ablehnungen und die Texte
-   der Seite vor der Partie und der blassen Kacheln. */
-{
-  setLang('en', { quiet: true });
-  clearMissing();
-  const alle = st => [st.t && T(st.t), ...['ziel', 'stand', 'info', 'tipp', 'gut'].map(k => st[k] && st[k]())];
-  for (const pfad of FG_WEGE) {
-    fgSetup(pfad);
-    let guard = 0;
-    while (guard++ < 200) {
-      const st = fgSchritt();
-      alle(st);
-      if (st.ende) { fgEndeText(); break; }
-      if (st.fertig()) { fgVor(); continue; }
-      st.loesung(); fgNachholen();
-    }
-  }
-  fgSetup('militaer');
-  fgVeto({ art: 'forschen', k: 'rad' });
-  fgSchwellenVeto({ art: 'wachsen', city: fgCap() });
-  fgFriedlich({ art: 'ziehen' }); fgNurHauptstadt({ art: 'forschen', k: 'singularitaet' });
-  fgNochWasText(['forschen', 'wachsen']); fgRest();
-  fgWahlHtml([]); fgBlassText('alchemie'); fgBlassText('segeln'); fgWegSatz();
-  const fehlt = missingStrings();
-  setLang('de', { quiet: true });
-  clearMissing();
-  eq(fehlt, [], 'Erstes Spiel: alle Texte haben eine englische Fassung');
-}
-// Und vom Quelltext her: jeder Satz in T('…') und jeder Titel hat einen Eintrag in UI_EN –
-// auch Ablehnungen, die der Durchlauf oben nicht trifft
-{
-  const quelle = fs.readFileSync(__dirname + '/js/firstgame.js', 'utf8');
-  const saetze = [...new Set([...quelle.matchAll(/\bT\('((?:[^'\\]|\\.)*)'/g), ...quelle.matchAll(/\bt: '((?:[^'\\]|\\.)*)'/g)]
-    .map(m => m[1].replace(/\\'/g, "'")))];
-  const fehlt = saetze.filter(k => !Object.prototype.hasOwnProperty.call(UI_EN, k));
-  eq([saetze.length > 150, fehlt], [true, []], `Erstes Spiel: jeder Satz im Quelltext hat eine englische Fassung (${saetze.length})`);
-}
-/* Spielstand von v92, der Weg noch nicht gewählt: in Runde 5 auf dem alten Schritt „wahl"
-   (den es nicht mehr gibt) – nach der Wahl geht es mit dem ersten Schritt des Wegs weiter. */
-{
-  fgLauf('wirtschaft', { bis: 'w_theologie' });
-  S.fg.pfad = null; S.fg.schritt = 'wahl'; S.fg.v = 1; S.fg.wahl = '{}';
-  const v92 = JSON.stringify(S);
-  S = migrateState(JSON.parse(v92));
-  ui = { sel: null, army: null, mode: null, botTimer: null, fg: { timer: null } };
-  eq([fgSchritt(), /Weg/.test(fgZugendeRegel() || '')], [null, true], 'v92-Stand in Runde 5: erst die Wahl');
-  eq([fgWaehle('wirtschaft'), fgWaehle('militaer'), S.fg.pfad, S.fg.schritt, 'wahl' in S.fg], [true, false, 'wirtschaft', 'w_theologie', false],
-    'gewählt: weiter mit Theologie, ein zweites Mal wählen geht nicht, der alte Schnappschuss ist weg');
-  fgLauf('wirtschaft', { weiter: true });
-  eq(/^Wirtschaftssieg/.test(S.over && S.over.how), true, 'und von dort zum Wirtschaftssieg');
-}
-// Fortsetzen: ein gespeicherter Stand mitten im Ersten Spiel läuft genauso weiter
-{
-  fgLauf('wissenschaft', { bis: 'flanke' });
-  const kopie = JSON.stringify(S);
-  fgLauf('wissenschaft', { weiter: true });
-  const ziel = fgStand();
-  S = migrateState(JSON.parse(kopie));
-  ui = { sel: null, army: null, mode: null, botTimer: null, fg: { timer: null } };
-  fgLauf('wissenschaft', { weiter: true });
-  eq(fgStand(), ziel, 'Erstes Spiel aus dem Spielstand fortgesetzt: derselbe Verlauf bis zum Sieg');
-}
-/* Zufall gegen die Schienen: vor jeder Musterlösung erst einige zufällige, von den Schienen
-   erlaubte Aktionen. Die Partie muss trotzdem auf dem gewählten Weg gewonnen werden – und
-   keine Lektion des gemeinsamen Teils darf dabei übersprungen werden (Wirtschaft: die
-   Schwelle ist frei, der Sieg kommt trotzdem nicht vor dem Ende von Runde 4). */
-{
-  let zahl = 1;
-  const rnd = () => { zahl = (zahl * 1103515245 + 12345) & 0x7fffffff; return zahl / 0x7fffffff; };
-  const kandidaten = () => {
-    const out = [], G = FG_ICH;
-    for (const t of researchable(S, G)) out.push([{ art: 'forschen', k: t.k }, () => doResearch(S, G, t.k)]);
-    for (let r = 0; r < S.map.rows.length; r++) for (let c = 0; c < S.map.rows[r].length; c++) {
-      if (!canFound(S, G, r, c)) out.push([{ art: 'gruenden', r, c }, () => foundCity(S, G, r, c)]);
-      if (canBuildRoads(S.players[G]) && !cityAt(S, r, c) && roadTarget(S, G, r, c) === 1 && rnd() < 0.15)
-        out.push([{ art: 'strasse', r, c }, () => buildRoad(S, G, r, c, 1)]);
-    }
-    for (const city of citiesOf(S, G)) {
-      out.push([{ art: 'wachsen', city, mode: 'paid' }, () => growCity(S, G, city, 'paid')]);
-      out.push([{ art: 'armee', city }, () => buildArmy(S, G, city)]);
-    }
-    for (const a of armiesOf(S, G)) for (const k of armyReach(S, a).keys()) {
-      const [r, c] = unkey(k);
-      out.push([{ art: 'ziehen', army: a, r, c }, () => moveArmy(S, a, r, c)]);
-    }
-    out.push([{ art: 'macht', n: 1 }, () => buyPower(S, G, 1)]);
-    return out;
-  };
-  const zufall = () => {
-    for (let i = 0; i < 8; i++) {
-      const k = kandidaten();
-      const [a, fn] = k[Math.floor(rnd() * k.length)];
-      if (!fgVeto(a)) fn();
-    }
-  };
-  const fehler = [];
-  for (const pfad of FG_WEGE) for (const start of [3, 7]) {
-    zahl = start * 7919;
-    try {
-      fgLauf(pfad, { zufall });
-      const art = { militaer: /^Militär/, wirtschaft: /^Wirtschaft/, wissenschaft: /^Forschung/ }[pfad];
-      if (!S.over || S.over.winner !== FG_ICH || !art.test(S.over.how)) fehler.push(`${pfad}/${start}: ${S.over ? S.over.how : 'offen'}`);
-      const fehlt = FG_GEMEINSAM.filter(id => !S.fg.betreten[id]);
-      if (fehlt.length) fehler.push(`${pfad}/${start}: übersprungen ${fehlt.join(',')}`);
-    } catch (e) { fehler.push(`${pfad}/${start}: ${e.message}`); }
-  }
-  eq(fehler, [], 'zufällige Aktionen zwischen den Schritten: jeder Weg endet mit seinem Sieg, keine Lektion fällt aus');
-}
-ui = { sel: null, army: null, mode: null, botTimer: null };
 
 /* ==================================================== Züge von KI und Bots nachspielen (v94, v95)
    js/anim.js: Aufnahme über LOG_HOOK (nur der echte Spielstand, nicht die Planungskopien der
@@ -7525,7 +7133,7 @@ for (const n of [2, 3, 4, 5, 6, 7, 8]) {
      die Flaggen direkt aus LANGS, ohne T(). Die Zahl darf sinken, nicht steigen. */
   {
     const norm = x => x.replace(/\s+/g, ' ');
-    const quellen = ['data', 'civs', 'hex', 'tiles', 'engine', 'expansion', 'bots', 'ki', 'marathon', 'einfach', 'anim', 'firstgame']
+    const quellen = ['data', 'civs', 'hex', 'tiles', 'engine', 'expansion', 'bots', 'ki', 'marathon', 'lehrgang', 'analyse', 'anim']
       .map(n => fs.readFileSync(`${__dirname}/js/${n}.js`, 'utf8'))
       .concat(uiQuelle(), fs.readFileSync(__dirname + '/index.html', 'utf8')).join('\n');
     const heu = norm(quellen);
@@ -8148,7 +7756,7 @@ function kiAbwehrLage(popKI, gross) {
     else { armee(1, zwei[0][0], zwei[0][1]); armee(1, zwei[6][0], zwei[6][1]); }
     S.players[1].power = 6;
     S.players[0].res = { sci: 16, food: 0, coins: 50 };
-    S.players[0].avail = { stadtmauern: true, keramik: true, bewaesserung: true, schrift: true };
+    S.players[0].avail = { stadtmauern: true, keramik: true, bergbau: true, schrift: true };
     return { S, hs, K: kiContext(S, 0) };
   };
   const v = lage(false), e = lage(true);
@@ -8933,180 +8541,6 @@ function kiAbwehrLage(popKI, gross) {
   }
 }
 
-/* ============================================ Vereinfachtes Spiel (v113)
-   Anweisung des Autors: 1 gegen 1 gegen die KI auf einer gespiegelten Zufallskarte aus Grasland,
-   Meer und Gebirge; Forschung und Produktion ein Baum, Militär und Spezial der andere (18 + 19
-   Technologien, fünf Kosten anders); keine Zivilisationsfähigkeiten, keine Straßen, kein
-   Wirtschaftssieg. Dazu jeweils die Gegenprobe: dieselben Funktionen ohne S.einfach rechnen wie
-   bisher (die anderen Spielarten bleiben, wie sie waren). */
-{
-  const E = newGame(einfachCfg(4711, 'leicht'));
-  eq([E.einfach, E.duel, E.ev, E.wo, E.players.length], [true, true, null, false, 2], 'vereinfacht: ein Duell ohne Ereignisse und Weltwunder');
-  eq(E.players.map(p => p.kind + ':' + (p.kiLevel || '-')), ['human:-', 'ki:leicht'], 'du gegen die KI, ab Werk leicht');
-  eq(new Set(E.players.map(p => p.civ)).size === 2 && E.players.every(p => CIV_KEYS.includes(p.civ)), true, 'zwei verschiedene Grundreiche');
-  eq([E.players.map(p => abilitiesOf(p).length), E.recipe.mode, E.recipe.players.map(p => p.kind + ':' + (p.kiLevel || '-'))],
-    [[0, 0], 'einfach', ['human:-', 'ki:leicht']],
-    'keine Fähigkeiten; das Rezept trägt Modus und Stufe');
-  eq([E.map.rows.length, E.map.rows[0].length], [10, 16], 'Karte 10 × 16');
-  eq(JSON.stringify(einfachCfg(4711, 'leicht')) === JSON.stringify(einfachCfg(4711, 'leicht')), true, 'derselbe Startwert, derselbe Aufbau');
-
-  // --- die zwei Bäume: je Zeitalter die Leiter, jede Kostenstufe höchstens einmal
-  eq(felderVon(E), ['Forschung & Produktion', 'Militär & Spezial'], 'zwei Bäume');
-  const leiter = f => AGES.map((_, a) => techsIn(f, a, E).map(t => techBase(E, t) + ' ' + t.k).join(', '));
-  eq(leiter(0), ['1 bewaesserung, 2 fischerei, 3 astronomie, 4 schrift, 5 landwirtschaft',
-    '6 papier, 7 segeln, 8 alchemie, 10 universitaet',
-    '11 chemie, 12 biologie, 13 dampfmaschine, 14 wiss_methode, 15 fliessband',
-    '16 verbundwerkstoffe, 17 gruene_revolution, 18 containerlogistik, 19 robotik'], 'Forschung & Produktion: 18 Technologien');
-  eq(leiter(1), ['1 eisenverarbeitung, 2 stadtmauern, 3 demokratie, 4 belagerung, 5 sklaverei',
-    '7 stahl, 8 burgenbau, 9 kartografie, 10 buerokratie',
-    '11 gewehre, 12 panzerschiff, 13 nationalismus, 14 dynamit, 15 maschinengewehr',
-    '16 panzer, 17 luftwaffe, 18 oekologie, 19 raketentechnik, 20 atomwaffen'], 'Militär & Spezial: 19 Technologien');
-  eq([techPool(E).length, EINFACH_TECHS.size, [...EINFACH_TECHS].every(k => TECH_BY_KEY[k])], [37, 37, true], '37 Technologien, alle aus TECHS');
-  eq([0, 1].every(f => AGES.every((_, a) => { const c = techsIn(f, a, E).map(t => techBase(E, t)); return new Set(c).size === c.length; })), true,
-    'je Baum und Zeitalter jede Kostenstufe höchstens einmal');
-  eq(Object.entries(EINFACH_KOSTEN).filter(([k, c]) => ageOfCost(c) !== TECH_BY_KEY[k].age), [], 'die geänderten Kosten bleiben in ihrem Zeitalter');
-  eq(['rad', 'eisenbahn', 'theologie', 'un', 'mathematik', 'buchdruck', 'muehlentechnik', 'kunstduenger', 'navigation', 'taktik']
-    .filter(k => techActive(E, TECH_BY_KEY[k])), [], 'weg: Straßen, Eisenbahn, Wirtschaftssieg, Wald/Fluss, Navigation, Taktik …');
-  eq([techActive(E, SINGULARITY), techCost(E, 0, SINGULARITY)], [true, 120], 'die Singularität gibt es, für 120');
-  eq([techCost(E, 0, TECH_BY_KEY.stadtmauern), techCost(E, 0, TECH_BY_KEY.panzerschiff)], [2, 12], 'Kosten des Modus am Bogen');
-  // Gegenprobe: eine gewöhnliche Partie rechnet wie bisher
-  const N = mk('griechenland');
-  eq([techPool(N).length, felderVon(N) === FIELDS, TECHS.every(t => techFeld(N, t) === t.f && techFeld(null, t) === t.f)], [62, true, true],
-    'ohne S.einfach: 62 Technologien, vier Felder, jedes Feld wie in TECHS');
-  eq(Object.keys(EINFACH_KOSTEN).map(k => techBase(N, TECH_BY_KEY[k])), [2, 15, 2, 5, 13], 'ohne S.einfach: die alten Kosten');
-
-  // --- Würfeln je Baum: verfügbar nur, was es gibt; die erste Technologie eines Zeitalters öffnet das nächste ihres Baums
-  eq(E.players.every(p => Object.keys(p.avail).every(k => EINFACH_TECHS.has(k)) &&
-    [0, 1].every(f => techsIn(f, 0, E).some(t => p.avail[t.k]))), true, 'je Baum mindestens eine Technologie der Antike verfügbar, sonst nichts');
-  {
-    const U = newGame(einfachCfg(4713, 'leicht')), p = U.players[0];
-    const erste = techsIn(0, 0, U).find(t => p.avail[t.k]);
-    p.res.sci = 99;
-    eq(doResearch(U, 0, erste.k), null, `${erste.n} erforscht`);
-    eq([techsIn(0, 1, U).some(t => p.avail[t.k]), techsIn(1, 1, U).some(t => p.avail[t.k])], [true, false],
-      'erste Technologie der Antike in Forschung & Produktion: dessen Mittelalter ist ausgewürfelt, das des anderen Baums nicht');
-    eq(U.log.some(e => /verfügbar in Forschung & Produktion \(Mittelalter\)/.test(e.m)), true, 'das Protokoll nennt den Baum');
-    // Singularität: je Baum eine Technologie der Moderne
-    p.techs.verbundwerkstoffe = true;
-    eq(singularityReady(p, U), false, 'eine Technologie der Moderne in einem Baum reicht nicht');
-    p.techs.panzer = true;
-    eq([singularityReady(p, U), singularityReady(p)], [true, false], 'je Baum eine: erforschbar (mit vier Feldern fehlten noch zwei)');
-    eq(researchable(U, 0).some(t => t.k === 'singularitaet'), true, 'die Singularität steht zur Wahl');
-    p.res.sci = 200;
-    eq([doResearch(U, 0, 'singularitaet'), U.claims.map(c => c.how)], [null, ['Forschungssieg (Singularität)']],
-      'und lässt sich erforschen – der Forschungssieg ist angemeldet');
-  }
-
-  // --- keine Fähigkeiten: Wikinger ohne Gratisarmee und Navigation, Griechenland ohne Rabatt, Russland ohne Taiga
-  {
-    const cfg = einfachCfg(4712, 'mittel');
-    cfg.players[0].civ = 'wikinger'; cfg.players[1].civ = 'griechenland';
-    const W = newGame(cfg);
-    const wi = W.players.findIndex(p => p.civ === 'wikinger'), gi = W.players.findIndex(p => p.civ === 'griechenland');
-    eq([armiesOf(W, wi).length, !!W.players[wi].avail.navigation, techCost(W, gi, TECH_BY_KEY.papier)], [0, false, 6],
-      'Wikinger ohne Gratisarmee und ohne Navigation, Griechenland ohne Rabatt');
-    const L = migrateState(JSON.parse(JSON.stringify(W)));
-    eq([L.einfach, !!L.players[wi].avail.navigation, L.players.map(p => abilitiesOf(p).length)], [true, false, [0, 0]],
-      'gespeichert und geladen: weiter vereinfacht, ohne Fähigkeiten');
-    const cfgR = einfachCfg(4715, 'mittel');
-    cfgR.players[0].civ = 'russland';
-    const R = newGame(cfgR);
-    eq(tileYield(R, 0, 'B')[1], 0, 'Russland ohne Taiga: Gebirge bringt keine Nahrung');
-  }
-
-  // --- kein Wirtschaftssieg, auch mit fast der ganzen Weltbevölkerung (Gegenprobe: das gewöhnliche Duell)
-  {
-    const V = newGame(einfachCfg(4714, 'leicht'));
-    capitalOf(V, 0).pop = 40;
-    checkEconomyRoundEnd(V);
-    eq([V.over, V.claims.length], [null, 0], 'vereinfacht: 40 von 41 Bevölkerung gewinnen nicht');
-    const D = newGame({ seed: 4714, duel: true, players: [{ civ: 'griechenland', kind: 'human' }, { civ: 'england', kind: 'ki' }] });
-    capitalOf(D, 0).pop = 40;
-    checkEconomyRoundEnd(D);
-    eq(D.claims.some(c => /^Wirtschaftssieg/.test(c.how)), true, 'im gewöhnlichen Duell schon');
-  }
-
-  // --- Karte: gespiegelt, drei Geländearten, ein Stück Land, Binnenmeere, faire Hauptstädte
-  {
-    const fehler = [];
-    let meer = 0, berg = 0, binnen = 0, felder = 0, versuche = 0, abstand = [99, 0];
-    for (let seed = 1; seed <= 200; seed++) {
-      const m = einfachKarte(seed * 101);
-      versuche = Math.max(versuche, m.tries);
-      const R = m.rows.length, C = m.rows[0].length, T_ = (r, c) => m.rows[r][c], drin = (r, c) => r >= 0 && c >= 0 && r < R && c < C;
-      const alle = [];
-      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) alle.push([r, c]);
-      if (alle.some(([r, c]) => !'GMB'.includes(T_(r, c)))) fehler.push(seed + ' Gelände');
-      if (alle.some(([r, c]) => T_(r, c) !== T_(...einfachSpiegel(r, c)))) fehler.push(seed + ' nicht gespiegelt');
-      const gebiete = art => {
-        const seen = new Set(), out = [];
-        for (const [r, c] of alle) {
-          if ((T_(r, c) === 'M') !== (art === 'M') || seen.has(key(r, c))) continue;
-          const g = [], q = [[r, c]]; seen.add(key(r, c));
-          while (q.length) {
-            const [a, b] = q.pop(); g.push([a, b]);
-            for (const [x, y] of neighbors(a, b))
-              if (drin(x, y) && (T_(x, y) === 'M') === (art === 'M') && !seen.has(key(x, y))) { seen.add(key(x, y)); q.push([x, y]); }
-          }
-          out.push(g);
-        }
-        return out;
-      };
-      if (gebiete('L').length !== 1) fehler.push(seed + ' Land in ' + gebiete('L').length + ' Stücken');
-      const inn = gebiete('M').filter(g => !g.some(([r, c]) => r === 0 || c === 0 || r === R - 1 || c === C - 1));
-      if (!inn.length || inn.some(g => g.length > 4)) fehler.push(seed + ' Binnenmeere ' + inn.map(g => g.length));
-      binnen += inn.reduce((n, g) => n + g.length, 0);
-      meer += alle.filter(([r, c]) => T_(r, c) === 'M').length; berg += alle.filter(([r, c]) => T_(r, c) === 'B').length; felder += alle.length;
-      const [a, b] = m.capitals, d = hexDistance(a.r, a.c, b.r, b.c), y = marathonStartYield(m.rows, a.r, a.c, 1);
-      abstand = [Math.min(abstand[0], d), Math.max(abstand[1], d)];
-      if (T_(a.r, a.c) !== 'G' || einfachSpiegel(a.r, a.c).join() !== [b.r, b.c].join()) fehler.push(seed + ' Hauptstädte');
-      if (y.food + y.coins / 2 < EINFACH_START) fehler.push(seed + ' Startertrag');
-      const weg = pathSteps(a.r, a.c, b.r, b.c, (r, c) => drin(r, c) && T_(r, c) !== 'M');
-      if (weg == null || weg > d + 3) fehler.push(seed + ' Umweg ' + weg);
-    }
-    eq(fehler, [], '200 Karten: gespiegelt, nur Grasland/Meer/Gebirge, Land in einem Stück, Binnenmeere bis 4 Felder, Hauptstädte gespiegelt mit Startertrag, kein Umweg über 3');
-    eq([abstand[0] >= EINFACH_ABSTAND[0], abstand[1] <= EINFACH_ABSTAND[1], versuche <= 5], [true, true, true],
-      `Hauptstädte ${abstand.join('–')} auseinander, höchstens ${versuche} Versuche`);
-    const anteil = n => n / felder;
-    eq([anteil(meer) > 0.25 && anteil(meer) < 0.33, anteil(berg) > 0.11 && anteil(berg) < 0.17, binnen / 200 >= 4 && binnen / 200 <= 8], [true, true, true],
-      `Meer ${(100 * anteil(meer)).toFixed(1)} %, Gebirge ${(100 * anteil(berg)).toFixed(1)} %, Binnenmeer ${(binnen / 200).toFixed(1)} Felder je Karte`);
-    eq(JSON.stringify(einfachKarte(777)) === JSON.stringify(einfachKarte(777)), true, 'eine Karte je Startwert');
-  }
-
-  // --- Spieltipps: nur, was hier passt – geprüft am Wortlaut, in beiden Sprachen dieselben Stellen
-  {
-    const auswahl = einfachTipps(), text = i => TIPS[i];
-    const steht = s => auswahl.some(i => text(i).includes(s));
-    eq([auswahl.length >= 8, steht('Belagerungsmaschinen forschen kann'), steht('Bürokratie ist gut'), steht('Straßennetz'),
-      steht('Keramik'), steht('Griechenland'), steht('Wirtschaftssieg'), steht('Taktik')],
-    [true, true, true, false, false, false, false, false], `${auswahl.length} Tipps passen – keiner zu Straßen, Keramik, Zivilisationen, Wirtschaftssieg, Taktik`);
-    setLang('en', { quiet: true });
-    const en = einfachTipps();
-    setLang('de', { quiet: true });
-    eq(en, auswahl, 'auf Englisch dieselben Stellen');
-  }
-
-  // --- KI gegen KI: jede Partie endet mit Militär- oder Forschungssieg, nichts aus dem Grundspiel taucht auf
-  {
-    const enden = [], fremd = [];
-    for (let g = 0; g < 4; g++) {
-      const cfg = einfachCfg(4800 + g, 'mittel');
-      cfg.players[0] = Object.assign({}, cfg.players[0], { kind: 'ki', kiLevel: g % 2 ? 'schwer' : 'leicht' });
-      const S = newGame(cfg);
-      let n = 0;
-      while (!S.over && n++ < 200) {
-        kiTurn(S, S.cur);
-        S.players.forEach(p => Object.keys(p.techs).forEach(k => { if (k !== 'singularitaet' && !EINFACH_TECHS.has(k)) fremd.push(k); }));
-        if (Object.keys(S.roads).length) fremd.push('Straße');
-        if (S.over) break;
-        endTurn(S);
-      }
-      enden.push(S.over ? S.over.how.split(' (')[0] + ' R' + S.round : 'offen');
-    }
-    eq([enden.every(e => /^(Militärsieg|Forschungssieg) R\d+$/.test(e)), fremd], [true, []], `KI gegen KI: ${enden.join(', ')}`);
-  }
-}
-
 /* ====================================================================== v115 */
 /* --- Stadtnamen (Anweisung des Autors): je Reich die ersten zehn aus Civilization IV, deutsch in
        deutscher Form, danach „Neu-…"; ein Name, den gerade eine Stadt trägt, wird übersprungen. */
@@ -9290,14 +8724,195 @@ function kiAbwehrLage(popKI, gross) {
     anSchliessen();
     eq([anAktiv(), ANALYSE_WUERFE, isAuto(S.players[0])], [false, null, true], 'geschlossen: wieder wie in der Partie');
   }
-  // Erstes Spiel und Planspiele werden nie aufgezeichnet
+  // Das Erste Spiel (seit v118 die vier Stufen) wird aufgezeichnet wie jede Partie – bis v117 das mit
+  // drei Wegen nicht
   {
-    const F = newGame({ players: [{ civ: 'griechenland', kind: 'human' }, { civ: 'england', kind: 'human' }], seed: 5 });
-    F.fg = { schritt: 'x' };
+    const F = newGame(lehrCfg(1, 5));
     histZiel(F);
-    buyPower(F, 0, 0);
-    eq([HIST_ZIEL, F.hist], [null, undefined], 'Erstes Spiel: keine Aufzeichnung');
+    const t = researchable(F, 0)[0];
+    F.players[0].res.sci = 99;
+    eq([HIST_ZIEL === F, doResearch(F, 0, t.k), (F.hist.acts || []).length], [true, null, 1], 'Erstes Spiel: aufgezeichnet');
+    histZiel(null);
   }
+}
+
+/* ============================================ Erstes Spiel: die vier Stufen (v117, seit v118 das Erste Spiel)
+   Anweisung des Autors: vier Stufen, jede eine Partie 1 gegen 1 gegen die KI auf der Plättchenkarte –
+   von der Seite aus gegen die leichte, mit „Nochmal spielen" und „Weiter" gegen die der Partie (v118);
+   du ziehst zuerst. Stufe 1 ohne Armeen, Macht, Militär- und Spezialfeld, Wachstum,
+   Wirtschafts- und Militärsieg, Fähigkeiten und ohne elf Technologien (LEHR_OHNE); Stufe 2 dazu
+   Wachstum, Wirtschaftssieg und die elf; Stufe 3 dazu das Militär; Stufe 4 die normale Partie als
+   England mit Seemacht. Stufe 1 bis 3: Lage und Hauptstadt vorab gewählt (mindestens 4 Nahrung samt
+   Münzen 2:1, alles Land in einem Stück). Gegenprobe zu jeder Regel: die gewöhnliche Partie. */
+{
+  const L = [1, 2, 3].map(st => newGame(lehrCfg(st, 4711)));
+  const [L1, L2, L3] = L, N = mk('griechenland');
+  eq(L.map(S => [S.lehr.stufe, S.duel, S.ev, S.wo, S.cur, S.players.map(p => p.kind + ':' + (p.kiLevel || '-')).join()]),
+    [1, 2, 3].map(st => [st, true, null, false, 0, 'human:-,ki:leicht']),
+    'Stufe 1 bis 3: ein Duell ohne Ereignisse und Weltwunder, du gegen die leichte KI – und du ziehst zuerst');
+  eq(L.map(S => [new Set(S.players.map(p => p.civ)).size, S.players.every(p => CIV_KEYS.includes(p.civ)), S.players.map(p => abilitiesOf(p).length)]),
+    [1, 2, 3].map(() => [2, true, [0, 0]]), 'zwei verschiedene Grundreiche, ohne Fähigkeiten');
+  eq([L1.recipe.mode, L1.recipe.stufe, JSON.stringify(lehrCfg(2, 4711)) === JSON.stringify(lehrCfg(2, 4711))], ['lehr', 1, true],
+    'das Rezept trägt die Stufe; derselbe Startwert, derselbe Aufbau');
+  // v118: die Stufe der KI als dritter Wert – im Spiel und im Rezept (dort liest „Nochmal spielen" sie)
+  const rezeptKi = c => c.recipe.players.find(p => p.kind === 'ki').kiLevel;
+  eq([1, 2, 3, 4].map(st => { const c = lehrCfg(st, 4712, 'schwer'); return [c.players[1].kiLevel, rezeptKi(c)]; })
+    .concat([[lehrCfg(1, 4712).players[1].kiLevel, rezeptKi(lehrCfg(1, 4712))]]),
+  [['schwer', 'schwer'], ['schwer', 'schwer'], ['schwer', 'schwer'], ['schwer', 'schwer'], ['leicht', 'leicht']],
+  'lehrCfg(stufe, seed, kiLevel): die KI-Stufe in Partie und Rezept; ohne Angabe leicht');
+
+  // --- Felder und Technologien
+  eq(L.map(S => [felderVon(S), techPool(S).length, techPool(S).every(t => t.f < felderVon(S).length)]),
+    [[FIELDS.slice(0, 2), 20, true], [FIELDS.slice(0, 2), 31, true], [FIELDS.slice(0, 3), 46, true]],
+    'Stufe 1: zwei Felder, 20 Technologien; Stufe 2: 31; Stufe 3: drei Felder, 46');
+  eq(L.map(S => LEHR_OHNE.filter(k => techActive(S, TECH_BY_KEY[k])).length), [0, 11, 11], 'die elf fehlen nur in Stufe 1');
+  eq(L.map(S => [techActive(S, SINGULARITY), techCost(S, 0, SINGULARITY)]).concat([[true, techBase(N, SINGULARITY)]]),
+    [[true, 60], [true, 120], [true, 120], [true, 120]], 'die Singularität: in Stufe 1 für 60 (Rückfrage beim Autor), sonst wie immer 120');
+  eq(L.map(S => S.players.every(p => Object.keys(p.avail).every(k => techActive(S, TECH_BY_KEY[k])))), [true, true, true],
+    'verfügbar gewürfelt ist nur, was es in der Stufe gibt');
+  {
+    const U = newGame(lehrCfg(1, 4712)), p = U.players[0];
+    p.techs.ki = true;
+    eq(singularityReady(p, U), false, 'Stufe 1: eine Technologie der Moderne in Forschung reicht nicht');
+    p.techs.robotik = true;
+    eq([singularityReady(p, U), singularityReady(p, N), researchable(U, 0).some(t => t.k === 'singularitaet')], [true, false, true],
+      'je eine in Forschung und Produktion: erforschbar (mit vier Feldern fehlten noch zwei)');
+    p.res.sci = 60;
+    eq([doResearch(U, 0, 'singularitaet'), U.claims.map(c => c.how)], [null, ['Forschungssieg (Singularität)']], 'für 60 erforscht: der Forschungssieg');
+  }
+
+  // --- Wachstum, Armeen, Macht – und was „Zug beenden?" als noch kaufbar nennt
+  const reich = S => { S.players[0].res = { sci: 99, food: 99, coins: 99 }; return S; };
+  [L1, L2, L3, N].forEach(reich);
+  const cap = S => capitalOf(S, 0);
+  eq([L1, L2, L3, N].map(S => [canGrowPaid(S, 0, cap(S)), growLimits(S, 0, cap(S)).max > 0]),
+    [[T('In dieser Partie wachsen Städte nicht.'), false], [null, true], [null, true], [null, true]], 'Städte wachsen ab Stufe 2');
+  eq([L1, L2, L3, N].map(S => [buyPower(stateCopy(S), 0, 1), buildArmy(stateCopy(S), 0, cap(S))]),
+    [[T('In dieser Partie gibt es keine Macht.'), T('In dieser Partie gibt es keine Armeen.')],
+      [T('In dieser Partie gibt es keine Macht.'), T('In dieser Partie gibt es keine Armeen.')], [null, null], [null, null]],
+    'Macht und Armeen ab Stufe 3');
+  eq([L1, L2, L3].map(S => unspent(S, 0).kaufbar.filter(k => k === 'macht' || k === 'armee' || k === 'wachstum')),
+    [[], ['wachstum'], ['macht', 'wachstum', 'armee']], '„Zug beenden?" nennt nur, was es gibt');
+
+  // --- Wirtschaftssieg ab Stufe 2: 40 von 41 Bevölkerung
+  {
+    const V = [1, 2].map(st => newGame(lehrCfg(st, 4714)));
+    V.forEach(S => { cap(S).pop = 40; checkEconomyRoundEnd(S); });
+    eq(V.map(S => S.claims.some(c => /^Wirtschaftssieg/.test(c.how))), [false, true], 'Wirtschaftssieg: nicht in Stufe 1, ab Stufe 2');
+  }
+
+  // --- keine Fähigkeiten: die Wikinger ohne Gratisarmee und Navigation; gespeichert und geladen bleibt die Stufe
+  {
+    const cfg = lehrCfg(3, 4715);
+    cfg.players[0] = Object.assign({}, cfg.players[0], { civ: 'wikinger' });
+    cfg.players[1] = Object.assign({}, cfg.players[1], { civ: 'griechenland' });
+    const W = newGame(cfg);
+    eq([armiesOf(W, 0).length, !!W.players[0].avail.navigation, techCost(W, 1, TECH_BY_KEY.papier)], [0, false, 6],
+      'Wikinger ohne Gratisarmee und Navigation, Griechenland ohne Rabatt');
+    const M = migrateState(JSON.parse(JSON.stringify(L1)));
+    eq([M.lehr, techPool(M).length, techCost(M, 0, SINGULARITY), canGrowPaid(M, 0, capitalOf(M, 0))],
+      [{ stufe: 1, gesehen: {} }, 20, 60, T('In dieser Partie wachsen Städte nicht.')], 'gespeichert und geladen: weiter Stufe 1');
+  }
+
+  // --- Land in einem Stück: lehrEinLand (der Vulkan ist kein Land, X liegt außerhalb)
+  eq([lehrEinLand(['GGMM', 'MMMM', 'MMMM', 'MMGG']), lehrEinLand(['GGGG', 'MWBM']), lehrEinLand(['GVG', 'MMM']), lehrEinLand(['MMX'])],
+    [false, true, false, false], 'lehrEinLand: zwei Stücke nein, eines ja, über den Vulkan nein, ohne Land nein');
+
+  // --- die Karten: deine Hauptstadt bringt im ersten Zug mindestens 4 Nahrung (Münzen 2:1), alles Land
+  //     hängt zusammen, die zweite Stadt lässt sich gleich bezahlen; selten mehr als ein Plan
+  {
+    const fehler = [];
+    let versuche = 0;
+    for (const st of [1, 2, 3]) for (let s = 1; s <= 12; s++) {
+      const cfg = lehrCfg(st, s * 1009);
+      versuche = Math.max(versuche, cfg.tries);
+      const S = newGame(cfg), r = S.players[0].res;
+      if (S.cur !== 0 || S.players[0].kind !== 'human') fehler.push(`${st}/${s} zieht nicht zuerst`);
+      if (r.food + Math.floor(r.coins / 2) < LEHR_START) fehler.push(`${st}/${s} Startertrag ${JSON.stringify(r)}`);
+      if (!lehrEinLand(S.map.rows)) fehler.push(`${st}/${s} mehrere Landmassen`);
+      if (!foundPossible(S, 0)) fehler.push(`${st}/${s} keine zweite Stadt`);
+      if (citiesOf(S, 0).length !== 1 || citiesOf(S, 1).length !== 1) fehler.push(`${st}/${s} Hauptstädte`);
+    }
+    eq([fehler, versuche <= 5], [[], true], `36 Karten: Startertrag, ein Stück Land, zweite Stadt bezahlbar, du zuerst – höchstens ${versuche} ${versuche === 1 ? 'Plan' : 'Pläne'} je Karte`);
+  }
+
+  // --- Stufe 4: England mit Seemacht gegen ein anderes Grundreich mit einer seiner Fähigkeiten; sonst die normale Partie
+  const stufe4 = seed => {
+    const cfg = lehrCfg(4, seed);
+    const plan = tilePlan(cfg.players.map(p => p.civ), cfg.seed), setup = rollSetup(Object.assign({}, cfg));
+    plan.seats.forEach(st => { if (kiPlaceSeat(plan, st, cfg.players[st.idx], setup)) botPlaceSeat(plan, st, mapRng(seed)); });
+    return newGame(Object.assign(cfg, { map: tileMap(plan), avail: setup.avail, wpool: setup.wpool }));
+  };
+  {
+    const V = stufe4(4716), er = V.players[1];
+    eq([V.lehr.stufe, V.cur, V.players[0].civ, V.players[0].kind, abilitiesOf(V.players[0]), er.civ !== 'england' && CIV_KEYS.includes(er.civ),
+      abilitiesOf(er).length === 1 && abilitiesOf(er)[0].startsWith(er.civ + ':'), er.kiLevel],
+    [4, 0, 'england', 'human', ['england:kuestenstaedte'], true, true, 'leicht'], 'Stufe 4: du England mit Seemacht, zuerst; die KI leicht mit einer Fähigkeit ihres Reichs');
+    eq([lehrRegel(V), wachstumAn(V), militaerAn(V), wirtschaftAn(V), faehigkeitenAn(V), felderVon(V) === FIELDS, techPool(V).length, techCost(V, 0, SINGULARITY)],
+      [null, true, true, true, true, true, techPool(N).length, 120], 'sonst die normale Partie');
+  }
+
+  // --- Spieltipps je Stufe: keiner zu dem, was die Stufe nicht hat; in beiden Sprachen dieselben Stellen
+  {
+    const V4 = stufe4(4717);
+    const auswahl = [L1, L2, L3, V4].map(S => lehrTipps(S));
+    const nennt = (i, w) => auswahl[i].filter(k => TIPS[k].includes(w)).length;
+    eq([auswahl.map(a => a.length > 0), auswahl[3].length === TIPS.length, nennt(1, 'Armee') + nennt(1, 'Macht') + nennt(1, 'Griechenland') + nennt(1, 'Wunder'),
+      nennt(2, 'Burgenbau') > 0, nennt(2, 'Griechenland') + nennt(2, 'Wikinger')],
+    [[false, true, true, true], true, 0, true, 0], 'Stufe 1 keiner, Stufe 2 nichts zu Armeen, Macht, Reichen; Stufe 3 auch militärische; Stufe 4 alle');
+    setLang('en', { quiet: true });
+    const en = [L1, L2, L3, V4].map(S => lehrTipps(S));
+    setLang('de', { quiet: true });
+    eq(en, auswahl, 'auf Englisch dieselben Stellen');
+  }
+
+  // --- KI gegen KI: nichts aus dem, was die Stufe weglässt, und jede Partie endet
+  {
+    const enden = [], fremd = [];
+    for (const [st, seed] of [[1, 4801], [1, 4802], [2, 4803], [3, 4804], [4, 4805]]) {
+      const cfg = st === 4 ? null : lehrCfg(st, seed);
+      let S;
+      if (cfg) { cfg.players = cfg.players.map(p => Object.assign({}, p, { kind: 'ki', kiLevel: 'leicht' })); S = newGame(cfg); }
+      else { S = stufe4(seed); S.players[0].kind = 'ki'; S.players[0].kiLevel = 'leicht'; }
+      const R = lehrRegel(S);
+      let n = 0;
+      while (!S.over && n++ < 200) {
+        kiTurn(S, S.cur);
+        if (R && !R.militaer && (S.armies.length || S.players.some(p => p.power))) fremd.push(st + ': Armee/Macht');
+        if (R && !R.wachstum && S.cities.some(c => c.pop > 1)) fremd.push(st + ': Wachstum');
+        if (R) S.players.forEach(p => Object.keys(p.techs).forEach(k => { if (k !== 'singularitaet' && !techActive(S, TECH_BY_KEY[k])) fremd.push(st + ': ' + k); }));
+        if (S.over) break;
+        endTurn(S);
+      }
+      enden.push(st + ': ' + (S.over ? S.over.how.split(' (')[0] + ' R' + S.round : 'offen'));
+    }
+    eq([enden.every(e => /: (Militärsieg|Forschungssieg|Wirtschaftssieg) R\d+$/.test(e)), enden.slice(0, 2).every(e => e.includes('Forschungssieg')), [...new Set(fremd)]],
+      [true, true, []], `KI gegen KI: ${enden.join(', ')}`);
+  }
+}
+
+/* ============================================ Bergbau (v119)
+   Anweisung des Autors: aus der Bewässerung (Gebirge +1 Nahrung) wird der Bergbau (Gebirge +1 Münze).
+   Ein Spielstand von vorher trägt den Schlüssel „bewaesserung" – in Technologien, Verfügbarkeit, den
+   Zählern der Würfe und der Aufzeichnung des Analysebretts; migrateState benennt ihn überall um. */
+{
+  const S = mk('griechenland'), p = S.players[0];
+  histZiel(S);
+  p.avail.bergbau = true; p.res.sci = 10;
+  eq(doResearch(S, 0, 'bergbau'), null, 'Bergbau erforscht (aufgezeichnet)');
+  histZiel(null);
+  // so sähe derselbe Stand aus v118 aus
+  const alt = JSON.parse(JSON.stringify(S).split('bergbau').join('bewaesserung'));
+  alt.rnA = { 'a.0.bewaesserung': 2, 'a.1.schrift': 1 };
+  eq([!!alt.players[0].techs.bewaesserung, alt.hist.acts[0].a.includes('bewaesserung'), alt.hist.start.includes('bewaesserung')], [true, true, true],
+    'der Stand von v118 trägt „bewaesserung"');
+  const M = migrateState(alt);
+  eq([JSON.stringify(M).includes('bewaesserung'), !!M.players[0].techs.bergbau, !!M.players[0].avail.bergbau,
+    Object.entries(M.rnA).sort(), M.hist.acts[0].a.includes('bergbau')],
+  [false, true, true, [['a.0.bergbau', 2], ['a.1.schrift', 1]], true], 'migrateState: überall „bergbau"');
+  const X = histStand(M.hist, M.hist.acts.length);
+  eq([!!X.players[0].techs.bergbau, tileYield(M, 0, 'B')], [true, [1, 0, 2]], 'die Aufzeichnung spielt nach; es gilt die neue Wirkung');
+  eq(JSON.stringify(migrateState(JSON.parse(JSON.stringify(M)))) === JSON.stringify(M), true, 'ein zweites Mal ändert nichts');
 }
 
 (async () => {

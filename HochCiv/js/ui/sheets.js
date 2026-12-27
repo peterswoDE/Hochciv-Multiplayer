@@ -12,9 +12,9 @@
    wäre schlimmer als gar keine. */
 function techBoardHTML(S, pi, opts) {
   const plain = !!(opts || {}).plain, readonly = !!(opts || {}).readonly, p = S.players[pi];
-  // Vereinfachtes Spiel (v113): zwei Bäume statt vier Felder (felderVon)
+  // Erstes Spiel (v117): in Stufe 1 und 2 zwei, in Stufe 3 drei Felder (felderVon)
   const felder = felderVon(S);
-  let grid = `<div class="techgrid${felder.length === 2 ? ' zwei' : ''}">`;
+  let grid = `<div class="techgrid${felder.length === 2 ? ' zwei' : felder.length === 3 ? ' drei' : ''}">`;
   for (let a = 0; a < 4; a++) {
     grid += `<div class="age-label">${AGES[a]}</div>`;
     for (let f = 0; f < felder.length; f++) {
@@ -31,11 +31,8 @@ function techBoardHTML(S, pi, opts) {
         // Rein grafisch – der Kostenwert steht ohnehin schon in der Kachel.
         const state = owned ? 'owned'
           : avail ? (plain ? 'avail' : affordable ? 'avail afford' : 'avail costly') : 'locked';
-        /* Erstes Spiel (v93): blasse Kacheln lassen sich antippen und sagen, warum sie blass
-           sind – durchgefallen (mit dem Wurf) oder noch nicht ausgewürfelt (fgBlass). */
-        const blass = !plain && state === 'locked' && pi === S.cur && typeof ui !== 'undefined' && ui && ui.fg;
         grid += `<button class="tech ${state}${dead ? ' obsolete' : ''}"
-          ${can ? `data-tech="${t.k}"` : blass ? `data-blass="${t.k}"` : 'disabled'}><span class="c">${owned ? '✓' : avail && !plain ? costText({ sci: cost }, String(cost)) : cost}</span>
+          ${can ? `data-tech="${t.k}"` : 'disabled'}><span class="c">${owned ? '✓' : avail && !plain ? costText({ sci: cost }, String(cost)) : cost}</span>
           <b>${t.n}</b><span class="eff">${eff}</span>${ownerMarks(S, t.k, pi)}</button>`;
       }
       grid += '</div>';
@@ -88,13 +85,10 @@ function techModal() {
   $('overlay').classList.add('wide');
   $('ov-body').querySelectorAll('[data-tech]').forEach(b => b.onclick = () => {
     if (viewer() !== S.cur) return;
-    if (!fgDarf({ art: 'forschen', k: b.dataset.tech })) return;
     const e = mitForschung(S.cur, () => doResearch(S, S.cur, b.dataset.tech));   // v116: das Popup
     if (e) return toast(e);
     redraw(); if (S.over) { closeModal(); gameOver(); } else techModal();
   });
-  // Erstes Spiel: blasse Kachel → warum blass (Würfel)
-  $('ov-body').querySelectorAll('[data-blass]').forEach(b => b.onclick = () => { if (typeof fgBlass === 'function') fgBlass(b.dataset.blass); });
 }
 function powerSheet() {
   endFoundMode();
@@ -114,7 +108,7 @@ function powerSheet() {
   sheet(h, { power: true });
   if (!ui.powerView) { ui.powerView = true; redraw(); }
   $('sheet-body').querySelectorAll('[data-n]').forEach(b => b.onclick = () => {
-    if (!fgDarf({ art: 'macht', n: +b.dataset.n })) return;
+    if (!lehrDarf('macht')) return;     // Erstes Spiel, Stufe 3 (v117): Macht ohne Armee einmal abgelehnt
     const e = buyPower(S, S.cur, +b.dataset.n);
     if (e) toast(e);
     redraw(); powerSheet();             // die Ringe zeigen gleich den neuen Machtwert
@@ -140,7 +134,6 @@ function powerSheet() {
 function abilSheet(oben) {
   if (!S || S.over || isAuto(P(S))) return;
   endFoundMode();
-  if (ui.fg && typeof fgSieht === 'function') fgSieht('faehigkeiten');
   const pi = S.cur, p = P(S);
   const rows = [], handlers = [];
   // label = deutscher Schlüssel (data-label, wie btn in openTile), titel = was dasteht
@@ -148,19 +141,14 @@ function abilSheet(oben) {
     const id = 'f' + (handlers.length + 1) + Math.random().toString(36).slice(2, 6);
     rows.push(`<button class="opt${frei ? ' free' : ''}" id="${id}" data-label="${label}" data-act="${act}" ${off ? 'disabled' : ''}>` +
       `<span>${titel}${sub ? `<small>${sub}</small>` : ''}</span><span class="cost">${cost || ''}</span></button>`);
-    // Erstes Spiel: erst die Schienen fragen (v92) – die Art steht im Aktionsschlüssel
-    const teil = act.split(':');
-    const aktion = teil[0] === 'wachsen' ? { art: 'wachsen', alle: true, mode: teil[1] === 'gratis' ? 'free' : 'paid' }
-      : teil[0] === 'opfern' ? { art: 'opfern', alle: true }
-        : teil[0] === 'kopie' ? { art: 'kopieren', k: teil[2] } : { art: 'gratis', k: teil[1] };
-    handlers.push([id, () => { if (fgDarf(aktion)) fn(); }]);
+    handlers.push([id, fn]);
   };
   // Ein Kopierweg als Preisknopf in der Zeile einer Technologie (v105): gratis ist hervorgehoben
   const weg = (act, w, fn) => {
     const id = 'f' + (handlers.length + 1) + Math.random().toString(36).slice(2, 6);
     const name = esc(TECH_BY_KEY[w.k].n), frei = !w.coins;
     const preis = frei ? T('gratis') : costText({ coins: w.coins }, `${w.coins}🪙`);
-    handlers.push([id, () => { if (fgDarf({ art: 'kopieren', k: act.split(':')[2] })) fn(); }]);
+    handlers.push([id, fn]);
     return `<button class="way${frei ? ' free' : ''}" id="${id}" data-label="${frei ? 'Gratis kopieren' : 'Kopieren'}" ` +
       `data-act="${act}" title="${name}" aria-label="${name}: ${esc(preis)}" ${available(S, pi, 'coins') < w.coins ? 'disabled' : ''}>` +
       `${esc(preis)}</button>`;
@@ -235,8 +223,8 @@ function abilSheet(oben) {
         tu(() => collectIncomeNow(S, pi)), !offen, true);
     }
   });
-  // im vereinfachten Spiel (v113) hat niemand eine – dort steht dazu nichts
-  if (!abils.length && !S.einfach) notiz(T('Bots haben keine Fähigkeit'));
+  // im Ersten Spiel bis Stufe 3 (v117) hat niemand eine – dort steht dazu nichts
+  if (!abils.length && faehigkeitenAn(S)) notiz(T('Bots haben keine Fähigkeit'));
 
   // 2 kostenlose Technologien aus Wundern
   const pick = freePick(p), fp = freePickOptions(S, pi);
@@ -247,16 +235,17 @@ function abilSheet(oben) {
       tu(() => useFreePick(S, pi, t.k)), false, true));
   }
 
-  // 3 Wachstum in allen Städten – kostenlos (Dampfmaschine, bis v114 Verbundwerkstoffe) und bezahlt
-  kopf(T('Wachstum'));
-  if (has(p, GROW_FREE_TECH)) {
+  // 3 Wachstum in allen Städten – kostenlos (Dampfmaschine, bis v114 Verbundwerkstoffe) und bezahlt;
+  //   ohne Wachstum (Erstes Spiel, Stufe 1 – v117) nicht
+  if (wachstumAn(S)) kopf(T('Wachstum'));
+  if (wachstumAn(S) && has(p, GROW_FREE_TECH)) {
     const r = growAllPlan(S, pi, 'free');
     knopf('Alle Städte kostenlos wachsen', 'wachsen:gratis', T('Alle Städte kostenlos wachsen'),
       sammelSub(r, TECH_BY_KEY[GROW_FREE_TECH].n), '',
       alle(() => growAll(S, pi, 'free'), x => x.done === x.of ? T('Alle Städte sind gewachsen.')
         : T('Gewachsen: %s von %s Städten.', x.done, x.of)), !r.done, r.done > 0);
   }
-  {
+  if (wachstumAn(S)) {
     const r = growAllPlan(S, pi, 'paid');
     const preis = `${r.price.food}🌾 ${r.price.coins}🪙`;
     knopf('Alle Städte wachsen', 'wachsen:bezahlt', T('Alle Städte wachsen'), sammelSub(r),
@@ -297,6 +286,7 @@ function abilSheet(oben) {
   sheet(`<h3>${T('Fähigkeiten')}</h3>` + rows.join(''));
   if (oben) $('sheet').scrollTop = 0;
   handlers.forEach(([id, fn]) => { const el = $(id); if (el) el.onclick = fn; });
+  if (wachstumAn(S)) lehrPruefen('wachstum');   // Erstes Spiel (v117): Stufe 2, Wachstum aller Städte
 }
 /* Protokollzeilen als HTML. Die Würfe, die zu einer Aktion geführt haben, hängen als
    aufklappbares Detail an dieser Aktionszeile: sichtbar ist nur, was passiert ist,

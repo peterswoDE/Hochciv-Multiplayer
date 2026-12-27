@@ -89,23 +89,6 @@ Required Notice: Copyright 2026 Thomas Pantle -->
   <div id="stage">
     <div id="map-host"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg></div>
 
-    <section id="tut-panel" hidden>
-      <div class="tut-bar"><div class="tut-bar-fill" id="tut-bar-fill"></div></div>
-      <div class="tut-head">
-        <span class="tut-sub"></span>
-        <button class="btn small ghost" id="tut-quit">Beenden</button>
-      </div>
-      <div class="tut-scroll">
-        <h3 class="tut-h" id="tut-title"></h3>
-        <div id="tut-body"></div>
-      </div>
-      <p class="tut-task" id="tut-task" hidden></p>
-      <div class="tut-nav">
-        <span class="tut-count" id="tut-count"></span>
-        <button class="btn small primary" id="tut-next">Weiter ›</button>
-      </div>
-    </section>
-
     <section id="an-panel" hidden>
       <div id="an-liste" class="an-liste"></div>
       <div class="an-nav">
@@ -220,6 +203,8 @@ Required Notice: Copyright 2026 Thomas Pantle -->
 <div id="toast" class="toast"></div>
 <!-- Forschung sichtbar (v116): Popup in der Mitte, js/ui/forschung.js -->
 <div id="fpop" class="fpop" role="status" aria-live="polite" hidden><div class="fpop-karte"><h3 class="fpop-name"></h3><div class="fpop-buehne"></div></div></div>
+<!-- Alternatives Tutorial (v117): Erklärungen, js/ui/lehrgang.js -->
+<div id="lpop" class="lpop" hidden><div class="lpop-karte" role="dialog" aria-modal="true"><h3 class="lpop-titel"></h3><div class="lpop-inhalt"></div><button class="btn primary lpop-ok" id="lpop-ok">OK</button></div></div>
 
 <script src="js/data.js"></script>
 <script src="js/civs.js"></script>
@@ -231,16 +216,16 @@ Required Notice: Copyright 2026 Thomas Pantle -->
 <script src="js/bots.js"></script>
 <script src="js/ki.js"></script>
 <script src="js/marathon.js"></script>
-<script src="js/einfach.js"></script>
+<script src="js/lehrgang.js"></script>
 <script src="js/analyse.js"></script>
 <script src="js/anim.js"></script>
-<script src="js/firstgame.js"></script>
 <script src="js/ui/base.js"></script>
 <script src="js/ui/map.js"></script>
 <script src="js/ui/game.js"></script>
 <script src="js/ui/sheets.js"></script>
 <script src="js/ui/turns.js"></script>
 <script src="js/ui/forschung.js"></script>
+<script src="js/ui/lehrgang.js"></script>
 <script src="js/ui/end.js"></script>
 <script src="js/ui/world.js"></script>
 <script src="js/ui/setup.js"></script>

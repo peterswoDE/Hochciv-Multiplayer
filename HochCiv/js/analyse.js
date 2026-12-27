@@ -10,8 +10,7 @@
    Funktion und Argumente, Städte und Armeen als ihre Nummer) und jeder Wurf unter seinem Schlüssel
    (`tape`, nextRand in js/engine.js). Aktionen sind die Funktionen in HIST_AKTIONEN; sie werden hier
    umwickelt, aufgezeichnet wird nur die äußerste (growAll ruft growCity – das ist eine Aktion), nur
-   wenn sie etwas getan hat (keine Fehlermeldung), und nie auf Planspielen der KI oder im Ersten
-   Spiel. Die KI zieht über dieselben Funktionen, ein Bot-Zug ist eine Aktion (botTurn). Der Stand
+   wenn sie etwas getan hat (keine Fehlermeldung), und nie auf Planspielen der KI. Die KI zieht über dieselben Funktionen, ein Bot-Zug ist eine Aktion (botTurn). Der Stand
    reist mit dem Spielstand (Speichern, Export) – nach einem Neuladen geht es nahtlos weiter.
 
    NACHSPIELEN. Vom Start aus jede Aktion noch einmal, mit S.analyse: Dann würfelt nextRand nicht,
@@ -32,7 +31,7 @@ let HIST_TIEFE = 0;           // > 0: wir sind schon in einer Aktion
 let AN = null;                // das offene Analysebrett
 
 const anAktiv = () => !!AN;
-function histZiel(S) { HIST_ZIEL = S && !S.fg && !S.analyse ? S : null; }
+function histZiel(S) { HIST_ZIEL = S && !S.analyse ? S : null; }
 
 /* Argumente: Zahlen und Texte wie sie sind, Städte und Armeen als Nummer (nach der Aktion gibt es
    sie vielleicht nicht mehr), die Sammelliste der Kämpfe (finishTurn) leer, sonst eine Kopie. */
@@ -67,7 +66,7 @@ function histStart(S) {
 function histHuelle(name, roh) {
   return function (X) {
     const brett = AN && X === AN.S && !AN.still;
-    if (HIST_TIEFE > 0 || !X || (X !== HIST_ZIEL && !brett) || X.kiSim || X.fg) return roh.apply(this, arguments);
+    if (HIST_TIEFE > 0 || !X || (X !== HIST_ZIEL && !brett) || X.kiSim) return roh.apply(this, arguments);
     const args = Array.prototype.slice.call(arguments, 1).map(a => histArgAus(X, a));
     const vor = { seq: X.logSeq || 0, r: X.round, pi: X.cur };
     if (!brett && !X.hist) histStart(X);
@@ -103,7 +102,7 @@ function histStand(hist, n) {
   finally { ANALYSE_WUERFE = vorher; }
   return X;
 }
-const histKann = S => !!(S && S.hist && S.hist.acts && S.hist.acts.length && !S.fg);
+const histKann = S => !!(S && S.hist && S.hist.acts && S.hist.acts.length);
 
 /* ------------------------------------------------------------------ das Brett */
 // Ein Schritt endet den Zug: Kampf und Zugwechsel (oder der Kampf, der die Partie beendet)

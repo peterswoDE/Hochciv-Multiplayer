@@ -13,12 +13,12 @@ function redraw() {
   const highlight = ui.army ? [...armyReach(S, ui.army).keys()].map(unkey) : [];
   const gruenden = ui.mode === 'found';
   // Während ein Kampf nachgespielt wird (v90), bleibt dessen Bild stehen – ein Neuzeichnen
-  // zwischendurch (etwa aus dem Tutorial) zeigte sonst schon den Stand nach allen Kämpfen.
+  // zwischendurch (etwa nach einem Popup) zeigte sonst schon den Stand nach allen Kämpfen.
   // Ebenso die Szene eines KI- oder Bot-Zugs (v94).
   if (ui.anim && ui.anim.i < ui.anim.szenen.length) animDraw();
   else if (ui.combat && ui.combat.i < ui.combat.kaempfe.length) combatDraw();
   else drawMap($('map'), S.map, {
-    state: S, sel: ui.sel, highlight, tutHl: ui.fg ? fgHighlight() : null,
+    state: S, sel: ui.sel, highlight,
     turn: isAuto(p) ? -1 : S.cur,
     // Erträge je Feld nur im Gründungsmodus – den gibt es nur im eigenen Zug (v87)
     yields: gruenden ? S.cur : null,
@@ -33,9 +33,15 @@ function redraw() {
   $('hud-name').textContent = civ.n + (p.kind === 'bot' ? T(' · Bot') : p.kind === 'ki' ? T(' · KI') : '');
   hudStand();
   ['a-tech', 'a-found', 'a-power', 'a-abil', 'a-end'].forEach(id => $(id).disabled = !human);
+  /* Erstes Spiel (v117): was die Stufe weglässt, steht nicht da – ohne Armeen keine Macht
+     (Knopf und Kästchen), in Stufe 1 auch keine „Fähigkeiten" (dort stünde nichts). Jede andere Partie
+     zeigt alles. */
+  const R = lehrRegel(S);
+  $('a-power').hidden = !militaerAn(S);
+  $('a-abil').hidden = !!R && !R.wachstum;
+  $('hud-power').closest('.res').hidden = !militaerAn(S);
   // der eigene Technologiebogen (viewer) ist auch fremden Zügen eine Ansicht wert
   if (viewer() !== S.cur && !S.over) $('a-tech').disabled = false;
-  if (ui.fg) fgRenderPanel();     // Erstes Spiel (v92): Ziel, Stand, Tipp – keine Sperren
   // Zahl an „Fähigkeiten" (v87): wie viele ARTEN kostenloser Aktionen offen sind
   // (freeActions) – nur, solange man den Knopf drücken kann; im Zug eines Bots oder der KI
   // wäre es deren Zahl
@@ -46,6 +52,7 @@ function redraw() {
   // noch nicht gewechselt – so gespeichert, käme der Kampf nach dem Neuladen ein zweites Mal.
   if (!ui.combat) saveGame();
   if (anAktiv()) anPanel();      // Analysebrett (v115): Liste und Knöpfe
+  lehrPruefen();                 // Erstes Spiel (v117): was jetzt zu erklären ist
 }
 /* Die Zahlen der Kopfzeile: Runde und Bevölkerung, Vorrat und Macht des Reichs am Zug. Seit v96
    (Wunsch des Autors) läuft der Vorrat mit, solange ein Zug von KI oder Bot nachgespielt wird:
@@ -72,8 +79,8 @@ function hudStand() {
   $('hud-popf').style.width = (all > 0 ? Math.min(100, (100 * mine) / all) : 0) + '%';
   $('hud-popf').style.background = civOf(p).color;
   $('hud-popk').style.left = (100 * o.frac) + '%';
-  // Vereinfachtes Spiel (v113): kein Wirtschaftssieg, also auch kein Strich für seine Schwelle
-  $('hud-popk').style.display = S.einfach ? 'none' : '';
+  // Erstes Spiel, Stufe 1 (v117): kein Wirtschaftssieg, also auch kein Strich für seine Schwelle
+  $('hud-popk').style.display = wirtschaftAn(S) ? '' : 'none';
   const w = kopf ? kopf.nach
     : { sci: p.res.sci, food: p.res.food, coins: p.res.coins, power: powerOf(S, S.cur), deficit: p.foodDeficit || 0 };
   $('hud-sci').textContent = w.sci;
@@ -109,39 +116,25 @@ function endFoundMode() {
   if (S) redraw();
 }
 
-/* Beim Start eines normalen Spiels darf kein Panel des Ersten Spiels stehen bleiben. */
-function endTutorialPanel() {
-  if (ui && ui.fg && ui.fg.timer) clearTimeout(ui.fg.timer);
+/* Vor jeder neuen oder geladenen Partie: nichts von der alten bleibt stehen (bis v117
+   endTutorialPanel – damals auch das Panel des Ersten Spiels mit drei Wegen). */
+function uiZuruecksetzen() {
   // Ein laufendes Nachspiel (Kampf v90, Züge von KI und Bots v94) gehört zur alten Partie: sein
   // Zeitgeber fände zwar nichts mehr (ui ist gleich neu), aber Satz und Sperre blieben stehen
   if (ui && ui.anim) clearTimeout(ui.anim.timer);
   if (ui && ui.combat) clearTimeout(ui.combat.timer);
+  lehrAus();                    // ein Popup des Ersten Spiels (v117) gehört zur alten Partie
   const t = $('toast');
   if (t && t.classList.contains('unten')) t.classList.remove('show', 'unten', 'anim');
   ui = { sel: null, army: null, mode: null, botTimer: null };
   lockBar();
-  const panel = $('tut-panel');
-  if (panel) panel.hidden = true;
-  document.body.classList.remove('tut', 'fg');
-  document.querySelectorAll('.fg-hl').forEach(el => el.classList.remove('fg-hl'));
 }
-/* Erstes Spiel (v92): Jede Aktion fragt vorher die Schienen (fgErlaubt in js/firstgame.js).
-   Abgelehnt wird mit einem Satz, warum – gesperrt wird nichts. Ohne Erstes Spiel: immer frei. */
-const fgDarf = a => !ui || !ui.fg || typeof fgErlaubt !== 'function' || fgErlaubt(a);
-// Welche Aktion ein Knopf im Aktionsblatt auslöst – nach seinem deutschen Schlüssel
-const FG_AKTION = {
-  'Kostenlos wachsen': 'wachsen', 'Bevölkerungswachstum': 'wachsen', 'Weltwunder bauen': 'wunder',
-  'Armee bauen': 'armee', 'Bevölkerung opfern': 'opfern', 'Armee bewegen': 'waehlen',
-  'Feld beanspruchen': 'feld', 'Atomschlag auf dieses Feld': 'atom',
-  'Straße bauen': 'strasse', 'Eisenbahn bauen': 'strasse',
-};
 function tapHex(r, c) {
   if (ui.anim) return endAnim();        // … ebenso den Rest eines KI- oder Bot-Zugs (v94)
   if (ui.combat) return endCombat();    // ein Tipp auf die Karte überspringt das Nachspiel (v90)
   if (S.over || isAuto(P(S))) return;
   ui.powerView = false;                 // ein Feld antippen beendet die Machtansicht
   if (ui.army) {
-    if (ui.fg && armyReach(S, ui.army).has(key(r, c)) && !fgDarf({ art: 'ziehen', army: ui.army, r, c })) return;
     const army = ui.army;
     const e = moveArmy(S, army, r, c);
     if (e) { toast(e); } else {
@@ -182,7 +175,10 @@ function paidText(cost, paid, alt) {
   const eigen = COST_ORDER.filter(k => cost[k] > 0);
   if (COST_ORDER.every(k => (paid[k] || 0) === (cost[k] || 0))) return alt;
   const reihe = eigen.concat(['food', 'coins', 'sci'].filter(k => !eigen.includes(k)));
-  return reihe.filter(k => paid[k] > 0).map(k => paid[k] + COST_ICON[k]).join(' ') || alt;
+  const text = reihe.filter(k => paid[k] > 0).map(k => paid[k] + COST_ICON[k]).join(' ') || alt;
+  // Erstes Spiel (v117): Münzen springen zum ersten Mal ein – das erklärt Stufe 1
+  if (paid.coins > 0 && !(cost.coins > 0)) lehrMuenzenGesehen(text);
+  return text;
 }
 const fmtGain = g => [g.sci, g.food, g.coins]
   .map((n, i) => (n > 0 ? '+' : '') + n + Y_ICON[i]).join(' ');
@@ -215,7 +211,6 @@ function foundSheet(r, c) {
     `<span>${T('Hier gründen')}<small>${err || T('Grundkosten + Distanz zur Hauptstadt (über passierbare Felder)')}</small></span>` +
     `<span class="cost">${cost === Infinity ? '—' : costText({ food: cost }, cost + '🌾')}</span></button>`);
   $(id).onclick = () => {
-    if (!fgDarf({ art: 'gruenden', r, c })) return;
     const e = foundCity(S, pi, r, c);
     if (e) return toast(e);
     ui.mode = null;
@@ -229,18 +224,13 @@ function openTile(r, c) {
   const city = cityAt(S, r, c), army = armyAt(S, r, c);
   const rows = [], handlers = [];
   /* Der erste Parameter ist der **deutsche** Text: er wird hier übersetzt und zusätzlich
-     als `data-label` mitgegeben. Daran erkennt das Tutorial seine Knöpfe – es prüft
-     Beschriftungen mit deutschen Ausdrücken, und die passen sonst nicht mehr, sobald die
-     Oberfläche auf Englisch steht (dann war „Stadt gründen" gesperrt und das Tutorial
-     hing fest). */
+     als `data-label` mitgegeben. Daran erkennen die Tests ihre Knöpfe – in jeder Sprache. */
   const btn = (label, sub, cost, fn, off) => {
     const id = 'x' + (handlers.length + 1) + Math.random().toString(36).slice(2, 6);
     rows.push(`<button class="opt" id="${id}" data-label="${label}" ${off ? 'disabled' : ''}>` +
       `<span>${T(label)}${sub ? `<small>${sub}</small>` : ''}</span>` +
       `<span class="cost">${cost || ''}</span></button>`);
-    // Erstes Spiel: erst die Schienen fragen (v92)
-    const aktion = { art: FG_AKTION[label] || label, r, c, city, army, mode: label === 'Kostenlos wachsen' ? 'free' : 'paid' };
-    handlers.push([id, () => { if (fgDarf(aktion)) fn(); }]);
+    handlers.push([id, fn]);
   };
   /* Fast jede Aktion im Aktionsblatt endet gleich: Fehler melden oder neu zeichnen,
      danach dasselbe Feld wieder öffnen – dann stehen die Preise und Zustände frisch
@@ -259,22 +249,25 @@ function openTile(r, c) {
       ? `<p class="sub">${T('Hier ließe sich eine Stadt gründen – über „Stadt gründen" in der Leiste.')}</p>` : '');
 
   if (city) {
-    if (ui.fg && typeof fgSieht === 'function') fgSieht('stadt', city);
     const owner = civOf(S.players[city.owner]);
     const wl = (S.wonders || []).filter(w => w.cityId === city.id);
-    // Name der Stadt als Titel (v115), darunter Reich, Hauptstadt, Bevölkerung, Verteidigung
+    // Name der Stadt als Titel (v115), darunter Reich, Hauptstadt, Bevölkerung, Verteidigung – ohne
+    // Armeen (Erstes Spiel, Stufe 1 und 2 – v117) gibt es keinen Kampf, also auch keine Verteidigung
     head = `<h3>${esc(cityName(city))}</h3>
-      <p class="sub">${owner.n}${city.cap ? ' · ' + T('Hauptstadt') : ''} · ${T('Bevölkerung %s · Verteidigung %s', city.pop, defenseValue(S, city))}</p>` +
+      <p class="sub">${owner.n}${city.cap ? ' · ' + T('Hauptstadt') : ''} · ${militaerAn(S)
+        ? T('Bevölkerung %s · Verteidigung %s', city.pop, defenseValue(S, city)) : T('Bevölkerung %s', city.pop)}</p>` +
       (wl.length ? `<div class="wlist">${wl.map(w =>
         `<span class="wtag">◈ ${WONDER_BY_KEY[w.k].n} (${T('Stufe %s', w.lvl)})</span>`).join('')}</div>` : '');
     if (city.owner === pi) {
+      // ohne Wachstum (Erstes Spiel, Stufe 1 – v117) keine Knöpfe dafür
       if (freeGrowthAvailable(S, pi, city))
         btn('Kostenlos wachsen', T('auf %s · %s', city.pop + 1, TECH_BY_KEY[GROW_FREE_TECH].n), T('gratis'),
           act(() => growCity(S, pi, city, 'free')));
       const pc = growPrice(S, pi, city);
       const perr = canGrowPaid(S, pi, city);
-      btn('Bevölkerungswachstum', perr || T('auf %s', city.pop + 1), costText(pc, `${pc.food}🌾 ${pc.coins}🪙`),
-        act(() => growCity(S, pi, city, 'paid')), !!perr);
+      if (wachstumAn(S))
+        btn('Bevölkerungswachstum', perr || T('auf %s', city.pop + 1), costText(pc, `${pc.food}🌾 ${pc.coins}🪙`),
+          act(() => growCity(S, pi, city, 'paid')), !!perr);
       if (S.wo) {
         const wcost = wonderCost(S, pi);
         const full = wondersInCity(S, city).length >= 2;
@@ -287,10 +280,12 @@ function openTile(r, c) {
       const ac = armyCost(S, pi);
       // payOpts, nicht die nackte Münzprüfung: im Bürgerkrieg zählt auch Nahrung mit.
       const civil = payOpts(S, pi).foodOk;
-      btn('Armee bauen', civil ? T('Bürgerkrieg: auch mit Nahrung zahlbar')
-        : T('muss die Stadt noch verlassen'), costText({ coins: ac }, `${ac}🪙`, payOpts(S, pi)),
-        act(() => buildArmy(S, pi, city)),
-        available(S, pi, 'coins', payOpts(S, pi)) < ac || !!armyAt(S, r, c));
+      // ohne Armeen (Erstes Spiel, Stufe 1 und 2 – v117) kein Knopf dafür
+      if (militaerAn(S))
+        btn('Armee bauen', civil ? T('Bürgerkrieg: auch mit Nahrung zahlbar')
+          : T('muss die Stadt noch verlassen'), costText({ coins: ac }, `${ac}🪙`, payOpts(S, pi)),
+          act(() => buildArmy(S, pi, city)),
+          available(S, pi, 'coins', payOpts(S, pi)) < ac || !!armyAt(S, r, c));
       if (slaveryUsable(p))
         btn('Bevölkerung opfern', city.sacrificed === S.round ? T('diese Runde schon geopfert') : TECH_BY_KEY.sklaverei.n, '+' + SLAVERY_COINS + '🪙',
           act(() => sacrifice(S, pi, city)),
@@ -301,7 +296,7 @@ function openTile(r, c) {
       if (army && army.owner === pi)
         btn('Armee bewegen', army.born === S.round ? T('muss die Stadt noch verlassen') : '', mp(army),
           () => { ui.army = army; closeSheet(); redraw(); toast(T('Zielfeld antippen')); }, army.mp <= 0);
-    } else {
+    } else if (militaerAn(S)) {                       // ohne Armeen (Erstes Spiel, v117) kein Angriff
       const atk = attackersOn(S, pi, city);           // die Armeen selbst: Legion (v111) je Armee
       const sk = S.sieges[pi + '|' + city.id] || 0;
       rows.push(`<p class="sub">${T('Deine Armeen in Reichweite: %s · Angriffswert %s', atk.length, attackValue(S, pi, atk.length, null, atk))}
@@ -349,14 +344,16 @@ function openTile(r, c) {
         '–🪙', () => { }, true);
     } else ziele.forEach(z => {
       btn(z === 2 ? 'Eisenbahn bauen' : 'Straße bauen',
-        // die Zuschläge aus der Regel (seit v96 Eisenbahn +4, bis v95 +2)
-        z === 2 ? T('Bewegung 1/10 Punkt · Handelsroute +%s', TRADE_RAIL_BONUS) : T('Bewegung ½ Punkt · Handelsroute +%s', TRADE_ROAD_BONUS),
+        // die Zuschläge aus der Regel (seit v96 Eisenbahn +4, bis v95 +2); ohne Armeen (Erstes Spiel, v117) keine Bewegung
+        !militaerAn(S) ? T('Handelsroute +%s', z === 2 ? TRADE_RAIL_BONUS : TRADE_ROAD_BONUS)
+          : z === 2 ? T('Bewegung 1/10 Punkt · Handelsroute +%s', TRADE_RAIL_BONUS) : T('Bewegung ½ Punkt · Handelsroute +%s', TRADE_ROAD_BONUS),
         costText({ coins: roadPrice(S, pi, r, c, z) }, roadPrice(S, pi, r, c, z) + '🪙'),
         () => doRoad(r, c, z), available(S, pi, 'coins') < roadPrice(S, pi, r, c, z));
     });
   }
   sheet(head + rows.join(''));
   handlers.forEach(([id, fn]) => { const el = $(id); if (el) el.onclick = fn; });
+  if (city && city.owner === pi) lehrPruefen('wachstum');   // Erstes Spiel (v117): Stufe 2, das eigene Stadtblatt
 }
 function doRoad(r, c, ziel) {
   // Die Zielstufe kommt vom Knopf. Der Preis wird von buildRoad frisch bestimmt –

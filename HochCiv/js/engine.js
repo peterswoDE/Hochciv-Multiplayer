@@ -46,9 +46,8 @@ function anRand(S, key) {
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 }
 /* `ctx` (v92): wofür gewürfelt wird, als Daten – { pi, tech } bei der Verfügbarkeit einer
-   Technologie, { pi, pick } beim Auswürfeln, wenn nichts verfügbar wurde. Nur das Erste Spiel
-   liest es (fgNextDie): dort fallen die Würfe so, wie die geführte Partie es braucht. Das
-   Protokoll zeigt sie wie jeden anderen Wurf. */
+   Technologie, { pi, pick } beim Auswürfeln, wenn nichts verfügbar wurde. Daraus der Anlass des
+   Wurfs (v115): die Verfügbarkeit hängt am Reich und an der Technologie, nicht an der Reihenfolge. */
 /* Feste Würfel (Mehrspieler-Erweiterung, Wochen-Challenge): Mit S.fixedDice (aus cfg.fixedDice)
    fallen die Würfe, deren ctx einen Schlüssel `fixed` trägt, allein nach Schlüssel und
    S.fixedDice – nicht nach dem laufenden Zufall S.seed, der mit jedem Wurf davor weiterzählt.
@@ -65,9 +64,7 @@ function fixedRand(S, key) {
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 }
 function d6(S, why, ctx) {
-  let v = (typeof ui !== 'undefined' && ui && ui.fg && typeof fgNextDie === 'function') ? fgNextDie(ctx) : null;
-  if (!v && S.fixedDice != null && ctx && ctx.fixed) v = 1 + Math.floor(fixedRand(S, ctx.fixed) * 6);
-  // Anlass des Wurfs (v115): die Verfügbarkeit hängt am Reich und an der Technologie, nicht an der Reihenfolge
+  let v = S.fixedDice != null && ctx && ctx.fixed ? 1 + Math.floor(fixedRand(S, ctx.fixed) * 6) : null;
   const key = ctx && ctx.tech ? 'a.' + ctx.pi + '.' + ctx.tech : ctx && ctx.pick ? 'p.' + ctx.pi + '.' + ctx.pick[0] : null;
   if (!v) v = 1 + Math.floor(nextRand(S, key) * 6);
   log(S, 'roll', '🎲 ' + v + (why ? ' — ' + why : ''));
@@ -469,9 +466,9 @@ function newGame(cfg) {
       copies: 0, nuked: false, dead: false,
     })),
   };
-  /* Vereinfachtes Spiel (v113): zwei Bäume, eigene Technologien und Kosten, kein Wirtschaftssieg
-     (data.js, js/einfach.js). Nur dann im Spielstand – andere Partien bleiben, wie sie waren. */
-  if (cfg.einfach) S.einfach = true;
+  /* Erstes Spiel (v117): die Stufe (LEHR_REGELN, data.js) und welche Erklärungen schon
+     gezeigt sind (js/ui/lehrgang.js). Nur dann im Spielstand. */
+  if (cfg.lehr) S.lehr = { stufe: cfg.lehr, gesehen: {} };
   log(S, 'head', 'Neues Spiel — ' + (S.duel ? '1 gegen 1: ' : '') +
     S.players.map(p => civOf(p).n + kindTag(p)).join(', ') +
     ` · ${S.map.name}` +
@@ -494,7 +491,7 @@ function newGame(cfg) {
       log(S, 'info', T('%s: verfügbar (vor dem Legen ausgewürfelt):', civOf(p).n) + ' ' +
         (TECHS.filter(t => p.avail[t.k]).map(t => t.n).join(', ') || '—'));
     } else {
-      // je Feld – im vereinfachten Spiel je Baum (v113)
+      // je Feld der Partie (felderVon: im Ersten Spiel bis Stufe 3 weniger)
       for (let f = 0; f < felderVon(S).length; f++) rollAvailability(S, i, f, 0);
     }
   });
@@ -535,8 +532,7 @@ const discountFactor = S => S && S.marathon ? MARATHON_DISCOUNT_FACTOR : 1;
 const methodDiscount = S => S && S.oldTree ? OLD_METHOD_DISCOUNT : METHOD_DISCOUNT;
 // Griechenland hat keinen Würfelbonus mehr – nur Philosophie gibt +1.
 function availBonus(p) { return has(p, 'philosophie') ? 1 : 0; }
-/* Ausgewürfelte Zeitalter (v114): je Reich, welche Zeitalter welches Feldes (im vereinfachten Spiel:
-   Baumes) schon gewürfelt sind – p.rolled['Feld:Zeitalter']. Die Antike ist es immer (Aufbau). Bis
+/* Ausgewürfelte Zeitalter (v114): je Reich, welche Zeitalter welches Feldes schon gewürfelt sind – p.rolled['Feld:Zeitalter']. Die Antike ist es immer (Aufbau). Bis
    v113 ließ es sich an den Technologien ablesen: gewürfelt war ein Zeitalter, sobald das davor eine
    eigene Technologie hatte. Seit v114 öffnet eine Technologie aus einem noch ungewürfelten Zeitalter
    alles bis zum nächsten (rollAgesUpTo), dann stimmt das nicht mehr. Ältere Spielstände: migrateState. */
@@ -579,10 +575,10 @@ function rollAvailability(S, pi, field, age) {
 /* CIV_TECH (v107): nach dem Wurf kommt dazu, was der Zivilisation immer verfügbar ist – den
    Wikingern die Navigation –, ABIL_TECH (v111) dasselbe je Fähigkeit: Roms Via Appia das Rad.
    `field` null heißt alle Felder: vorab gewürfelt (newGame) und in laufenden Partien
-   (migrateState). Im vereinfachten Spiel (v113, `S`) gibt es keine Zivilisationsfähigkeiten –
-   auch nicht die Navigation der Wikinger. Ohne `S` (Ansicht der Fähigkeitswahl) wie bisher. */
+   (migrateState). Im Ersten Spiel bis Stufe 3 (v117, `S`) gibt es keine Zivilisationsfähigkeiten –
+   auch nicht die Navigation der Wikinger. Ohne `S` (Ansicht der Fähigkeitswahl) wie sonst. */
 function civTechAfterRoll(p, field, age, S) {
-  if (S && S.einfach) return;
+  if (S && !faehigkeitenAn(S)) return;
   const keys = [CIV_TECH[p.civ]].concat(abilitiesOf(p).map(a => ABIL_TECH[a]));
   for (const k of keys) {
     const t = TECH_BY_KEY[k];
@@ -630,7 +626,7 @@ function migrateState(S) {
      eine eigene Technologie hatte – genau so wird es hier nachgetragen. */
   for (const p of S.players || []) if (p.techs && !p.rolled) {
     p.rolled = {};
-    for (const t of techPool(S)) if (p.techs[t.k] && t.age < 3) p.rolled[rolledKey(techFeld(S, t), t.age + 1)] = true;
+    for (const t of techPool(S)) if (p.techs[t.k] && t.age < 3) p.rolled[rolledKey(t.f, t.age + 1)] = true;
   }
   // Kopieren (v105): je Weg die Runde der letzten Kopie – bis v104 nur das Internet
   for (const p of S.players || []) if (p.internetUsed !== undefined) {
@@ -649,6 +645,16 @@ function migrateState(S) {
      – wer sie gegründet hat, weiß der Spielstand nicht –, die Hauptstädte zuerst, dann nach Alter. */
   if (S.cities && S.players) for (const ct of S.cities.slice().sort((a, b) => (b.cap - a.cap) || a.id - b.id))
     if (!ct.nm && S.players[ct.owner]) ct.nm = nextCityName(S, ct.owner);
+  /* Bergbau (v119, Anweisung des Autors) war bis v118 die Bewässerung: der Schlüssel heißt jetzt so, wo
+     ein Spielstand ihn trägt – erforscht, verfügbar, die Zähler der Würfe und die Aufzeichnung des
+     Analysebretts (Anfangsstand, Aktionen, Würfe). Es gilt die neue Wirkung. */
+  for (const p of S.players || []) for (const o of [p.techs, p.avail])
+    if (o && 'bewaesserung' in o) { o.bergbau = o.bewaesserung; delete o.bewaesserung; }
+  if (S.rnA) for (const k of Object.keys(S.rnA)) if (/^a\.\d+\.bewaesserung$/.test(k)) {
+    S.rnA[k.replace('bewaesserung', 'bergbau')] = S.rnA[k]; delete S.rnA[k];
+  }
+  if (S.hist && JSON.stringify(S.hist).includes('bewaesserung'))
+    S.hist = JSON.parse(JSON.stringify(S.hist).split('bewaesserung').join('bergbau'));
   return S;
 }
 function rollSetup(cfg) {
@@ -657,9 +663,9 @@ function rollSetup(cfg) {
   probe.players.forEach(p => { avail[p.slot] = Object.assign({}, p.avail); });
   return { avail, wpool: probe.wo ? JSON.parse(JSON.stringify(probe.wpool)) : null };
 }
-/* Je Feld eine Technologie der Moderne – im vereinfachten Spiel (v113, mit `S`) je Baum. */
+/* Je Feld der Partie eine Technologie der Moderne (im Ersten Spiel bis Stufe 3 weniger Felder, v117). */
 function singularityReady(p, S) {
-  return felderVon(S).every((_, f) => TECHS.some(t => techFeld(S, t) === f && t.age === 3 && p.techs[t.k]));
+  return felderVon(S).every((_, f) => TECHS.some(t => t.f === f && t.age === 3 && p.techs[t.k]));
 }
 function researchable(S, pi) {
   const p = S.players[pi], out = [];
@@ -707,9 +713,8 @@ function applyTech(S, pi, tech, note, opts) {
   // Maximalweite wird der Restbewegung der eigenen Armeen dieser Runde gutgeschrieben.
   const gained = moveAllowance(S, pi) - rangeBefore;
   if (gained > 0) for (const a of armiesOf(S, pi)) a.mp += gained;
-  // Erste Technologie in Zeitalter+Feld → nächstes Zeitalter auswürfeln (vereinfacht: je Baum, v113),
-  // seit v114 dazu jedes übersprungene
-  rollAgesUpTo(S, pi, techFeld(S, tech), tech.age + 1);
+  // Erste Technologie in Zeitalter+Feld → nächstes Zeitalter auswürfeln, seit v114 dazu jedes übersprungene
+  rollAgesUpTo(S, pi, tech.f, tech.age + 1);
 }
 /* Kostenlose Forschung: Griechenland-Fähigkeiten und die Wunder Bibliothek/Oxford.
    quelle beschreibt, woher der Anspruch kommt (nur für das Protokoll). */
@@ -1612,6 +1617,7 @@ const GROW_EXTRA_PAID = ['keramik', 'verbundwerkstoffe'];   // je +1 bezahlter S
 const GROW_FREE_TECH = 'dampfmaschine';                     // +1 kostenloser Schritt (v115, vorher Verbundwerkstoffe)
 const GROW_NO_COINS_TECH = 'verbundwerkstoffe';             // Wachsen ohne Münzen (v115, vorher Dampfmaschine)
 function growLimits(S, pi) {
+  if (!wachstumAn(S)) return { max: 0, paid: 0, free: 0 };   // Erstes Spiel, Stufe 1 (v117)
   const p = S.players[pi];
   const f = isVenice(p) ? VENICE_GROWTH : 1;
   const paid = f * (1 + GROW_EXTRA_PAID.filter(k => has(p, k)).length +   // bezahlte Schritte je Runde
@@ -1675,6 +1681,7 @@ function growBlockReason(S, pi, city) {
   return null;
 }
 function canGrow(S, pi, city) {
+  if (!wachstumAn(S)) return T('In dieser Partie wachsen Städte nicht.');   // Erstes Spiel, Stufe 1 (v117)
   if (city.owner !== pi) return T('Fremde Stadt.');
   if (city.born === S.round) return T('Neue Städte wachsen erst nächste Runde.');
   const lim = growLimits(S, pi);
@@ -1691,6 +1698,7 @@ function canGrow(S, pi, city) {
 }
 // Kann die Stadt kostenpflichtig wachsen? (unabhängig vom Gratis-Kontingent)
 function canGrowPaid(S, pi, city) {
+  if (!wachstumAn(S)) return T('In dieser Partie wachsen Städte nicht.');   // Erstes Spiel, Stufe 1 (v117)
   if (city.owner !== pi) return T('Fremde Stadt.');
   if (city.born === S.round) return T('Neue Städte wachsen erst nächste Runde.');
   if (!paidGrowthAvailable(S, pi, city))
@@ -2079,6 +2087,7 @@ function spawnFreeArmies(S, pi) {
   return n;
 }
 function buildArmy(S, pi, city) {
+  if (!militaerAn(S)) return T('In dieser Partie gibt es keine Armeen.');   // Erstes Spiel, Stufe 1 und 2 (v117)
   if (!city || city.owner !== pi) return T('Nur in eigener Stadt.');
   if (armyAt(S, city.r, city.c)) return T('Dort steht schon eine Armee.');
   const cost = armyCost(S, pi);
@@ -2097,6 +2106,7 @@ function powerPrice(S, pi) {
 }
 const powerDecay = p => techZahl(p, 'machtVerlust', POWER_DECAY, Math.max);
 function buyPower(S, pi, n = 1) {
+  if (!militaerAn(S)) return T('In dieser Partie gibt es keine Macht.');    // Erstes Spiel, Stufe 1 und 2 (v117)
   const price = powerPrice(S, pi) * n;
   if (!pay(S, pi, 'coins', price, payOpts(S, pi))) return T('Zu wenig Münzen.');
   S.players[pi].power += n;
@@ -2283,7 +2293,7 @@ function copyTech(S, pi, tk, way) {
   p.techs[tk] = true;
   log(S, 'act', w.coins ? T('%s: %s kopiert (%s, %s Münzen).', civOf(p).n, opt.tech.n, TECH_BY_KEY[w.k].n, w.coins)
     : T('%s: %s kopiert (Internet, gratis).', civOf(p).n, opt.tech.n), 'kopieren');
-  rollAgesUpTo(S, pi, techFeld(S, opt.tech), opt.tech.age + 1);    // v114: auch übersprungene Zeitalter
+  rollAgesUpTo(S, pi, opt.tech.f, opt.tech.age + 1);    // v114: auch übersprungene Zeitalter
   return null;
 }
 /* Was diesem Reich gerade GRATIS offensteht (v87, Wunsch des Autors: die Zahl an
@@ -2642,7 +2652,8 @@ function techEffectFull(t, S) { return t.voll || techEffect(t, S); }
    am Rundenende haben alle gleich oft gezogen. */
 function checkVictory(S, pi) {
   if (S.over) return S.over;
-  if (S.einfach) return S.over;       // vereinfachtes Spiel (v113): kein Wirtschaftssieg
+  // Erstes Spiel, Stufe 1 (v117): kein Wirtschaftssieg
+  if (!wirtschaftAn(S)) return S.over;
   // gerufen am Rundenende (checkEconomyRoundEnd, v85) – mit dem Stand von dort
   const p = S.players[pi], w = worldPop(S), mine = popOf(S, pi);
   const o = victoryOption(S, p);
@@ -2785,9 +2796,10 @@ function unspent(S, pi) {
   const muenzen = n => affordAll(S, pi, { coins: n }, payOpts(S, pi));
   if (!evActive(S, pi, 'dunkles_zeitalter') && researchable(S, pi).some(t => affordAll(S, pi, { sci: techCost(S, pi, t) })))
     kaufbar.push('forschung');
-  if (muenzen(powerPrice(S, pi))) kaufbar.push('macht');
+  // ohne Armeen und Macht (Erstes Spiel, Stufe 1 und 2 – v117) gibt es dafür auch nichts zu kaufen
+  if (militaerAn(S) && muenzen(powerPrice(S, pi))) kaufbar.push('macht');
   if (staedte.some(c => !canGrowPaid(S, pi, c))) kaufbar.push('wachstum');
-  if (staedte.some(c => !armyAt(S, c.r, c.c)) && muenzen(armyCost(S, pi))) kaufbar.push('armee');
+  if (militaerAn(S) && staedte.some(c => !armyAt(S, c.r, c.c)) && muenzen(armyCost(S, pi))) kaufbar.push('armee');
   if (foundPossible(S, pi)) kaufbar.push('stadt');
   if (woOn(S) && staedte.some(c => availableWonders(S).some(w => !canBuildWonder(S, pi, c, w.k)))) kaufbar.push('wunder');
   return { kaufbar, frei: freeActions(S, pi) };

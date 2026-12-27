@@ -45,17 +45,17 @@ hochladen, vorher `node tools_version.js`.
 | **Macht** | Der Stand und die Käufe – was nicht bezahlbar ist, ist gesperrt (v102). Solange das Blatt offen ist, tragen Städte und Armeen **Ringe** aus **einem Teilstück je Punkt**: in der Farbe des Besitzers seine Verteidigung bzw. sein Machtwert, in fremder Farbe Angreifer bzw. Flankierer – Verteidigung 1 gegen Angriff 2 sind drei Stücke, eines gegen zwei. Überwiegt ein fremder Anteil, läuft die Belagerung bzw. fällt die Armee; Käufe verschieben die Ringe sofort. Über 60 Punkte zeigt der Ring nur noch den Anteil, bei 0 Punkten bleibt er leer |
 | Bevölkerungswachstum | zwei Knöpfe, wenn die **Dampfmaschine** ein Gratis-Wachstum erlaubt: „Kostenlos wachsen" und der bezahlte „Bevölkerungswachstum" (bis v102 „Bevölkerung wachsen"). Für alle Städte auf einmal: **Fähigkeiten**. Je Stadt und Runde einmal bezahlt, mit **Keramik**, mit den **Verbundwerkstoffen** und seit v97 mit Russlands **Fruchtbarkeit** je einmal mehr (alle drei: viermal), dazu einmal kostenlos mit der Dampfmaschine. **Seit v115 (Anweisung des Autors) tauschen Dampfmaschine und Verbundwerkstoffe ihre Wirkung**: die Dampfmaschine bringt das kostenlose Wachstum, die Verbundwerkstoffe den bezahlten Schritt samt Wachstum ohne Münzen (v89–v114 umgekehrt; `GROW_FREE_TECH`, `GROW_NO_COINS_TECH`, `GROW_EXTRA_PAID` in `js/engine.js`). **Venedig** (v114) doppelt so oft: 2, mit Keramik 4 … mit der Dampfmaschine dazu 2 kostenlose |
 | Blätter antippen (v89) | Ein Knopf in einem Blatt reagiert erst **0,4 s nach dem Öffnen oder Neuzeichnen** des Blatts. Sonst traf ein Doppeltipp, was nach einer Aktion an die Stelle gerückt war – nach der Freien Forschung etwa „Alle Städte wachsen". Denselben Knopf gleich wieder zu tippen (zweimal „+1 Macht", noch einmal wachsen) geht sofort, „Weiter" im Blatt eines Bot- oder KI-Zugs auch |
-| **Erstes Spiel** (v92, v93) | Der rote Knopf ganz oben im Menü: erst eine Seite (eine Stadt in der Steinzeit, mehrere Wege zum Sieg) mit der Wahl des Wegs, dann eine ganze Partie bis zum Sieg, 1 gegen 1 gegen England, mit **Zielen** statt Erklärtexten und **💡 Tipp anzeigen**, wenn man festhängt. Alles bleibt antippbar; was den Verlauf verlassen würde, wird mit einem Satz abgelehnt. Siehe unten |
-| **Vereinfachtes Spiel** (v113) | Auf derselben Seite, unter der Führung abgesetzt, ohne Unterzeile: eine freie Partie 1 gegen 1 gegen die KI auf einer Zufallskarte nur aus Grasland, Meer und Gebirge – zwei Technologiebäume, keine Fähigkeiten, keine Straßen, kein Wirtschaftssieg. Siehe unten |
+| **Erstes Spiel** (v117, v118) | Der rote Knopf ganz oben im Menü: eine Seite mit vier Stufen, frei wählbar – **1. Forschung und Expansion**, **2. Wachstum und Wirtschaftssieg**, **3. Militär**, **4. Spezial**, sonst nichts. Jede eine Partie 1 gegen 1 gegen die KI auf der Plättchenkarte; was die Stufe neu bringt, erklärt ein Popup mit **OK**, einmal je Partie. Am Spielende **Weiter** zur nächsten Stufe und **Nochmal spielen**. Siehe unten |
 | Kopfzeile (v102) | Links das Zeichen und der Name des Reichs am Zug, darunter Runde und Ereignis der Runde; ein Tipp auf den Namen (▾) öffnet die **Welt**. Rechts fünf Kästchen ohne Beschriftung: **Bevölkerung** (eigene / Welt, darunter ein Balken in der Reichsfarbe; der Strich markiert die Siegschwelle – mit Theologie oder Vereinten Nationen rückt er nach links; ein Tipp öffnet ebenfalls die Welt), Wissenschaft, Nahrung, Münzen, Macht. Sitzen mehrere Menschen am Gerät, pulsiert beim Wechsel einmal das Zeichen – einen Hinweis „… ist am Zug" gibt es nicht mehr |
 | Spielmenü ☰ (v102) | Regeln & Technologien · Protokoll · **Animationen** (Langsam – ab Werk –, Schnell, Keine; seit v116 auch das Popup beim Forschen) · Spielstand exportieren · Spiel beenden. Den Bildschirm „Einstellungen" gibt es seit v102 nicht mehr: Ereignisse und Weltwunder wählt man im Aufbau, Kosten zeigen immer, was tatsächlich abgeht, und im Hochformat dreht sich das Spiel immer quer |
 | Große Bildschirme (v103) | Ab 1366 × 720 wächst die ganze Oberfläche mit dem Fenster – Symbole, Schrift, Blätter, ein Faktor nach der knapperen Seite: ein maximiertes Fenster auf 1080p etwa ×1,33, Vollbild ×1,41, 1440p etwa ×1,8. Jedes iPad (auch 1366 × 1024) und jedes Telefon bleibt bei 1, das gedrehte Hochformat ebenso. Die Karte füllt ihre Fläche wie bisher |
 | Kosten (v82) | Jeder Knopf zeigt, was **tatsächlich** abgeht: fehlt Nahrung oder Wissenschaft, steht dort auch der Rest in Münzen (bzw. was sonst einspringt) – Gründen für 10 Nahrung mit 8 im Vorrat zeigt **8🌾 4🪙**. Reicht es gar nicht oder wird nichts umgetauscht, steht der Preis selbst da. Im Technologiebogen gilt das für die Kacheln, die man gerade erforschen kann; die Karte im Gründungsmodus zeigt weiter den Preis (zum Vergleichen). Bis v101 ließ sich mit **Kosten ohne Umtausch anzeigen** wie bis v81 überall nur der Preis zeigen; den Schalter gibt es seit v102 nicht mehr |
-| Techtree (v82) | Seit v82 gibt es einen Techtree – den früheren „alternativen": Mathematik 1, Astronomie 2, Philosophie 3, Schrift 4 · Bewässerung 1, Landwirtschaft 5 · in der Forschung der Industrialisierung Chemie 11, Biologie 12, Wissenschaftliche Methode 15. Das Häkchen im Aufbau ist weg. Der alte (Schrift 1, Mathematik 2 … Landwirtschaft 1, Bewässerung 5, Wiss. Methode 11, Chemie 12, Biologie 15) gilt nur noch in Partien, die vor v82 mit ihm begonnen wurden – dort nennen Weltblatt und Regelbogen ihn. Im Militär der Antike seit v108 wieder **Eisenverarbeitung 2, Belagerungsmaschinen 4, Stadtmauern 5** wie bis v83 (v84–v107: Stadtmauern 2, Eisenverarbeitung 4, Belagerungsmaschinen 5). Quelle: die Kosten in `TECHS`, die alten in `OLD_TECH_COSTS` (`js/data.js`) |
+| Techtree (v82) | Seit v82 gibt es einen Techtree – den früheren „alternativen": Mathematik 1, Astronomie 2, Philosophie 3, Schrift 4 · Bergbau (bis v118 Bewässerung) 1, Landwirtschaft 5 · in der Forschung der Industrialisierung Chemie 11, Biologie 12, Wissenschaftliche Methode 15. Das Häkchen im Aufbau ist weg. Der alte (Schrift 1, Mathematik 2 … Landwirtschaft 1, Bergbau 5, Wiss. Methode 11, Chemie 12, Biologie 15) gilt nur noch in Partien, die vor v82 mit ihm begonnen wurden – dort nennen Weltblatt und Regelbogen ihn. Im Militär der Antike seit v108 wieder **Eisenverarbeitung 2, Belagerungsmaschinen 4, Stadtmauern 5** wie bis v83 (v84–v107: Stadtmauern 2, Eisenverarbeitung 4, Belagerungsmaschinen 5). Quelle: die Kosten in `TECHS`, die alten in `OLD_TECH_COSTS` (`js/data.js`) |
 | Technologiekosten (v105) | Getauscht bzw. gedreht, jeweils im selben Zeitalter: **Theologie 8, Bürokratie 10** (vorher 10, 8) · **Militärgericht 11, Nationalismus 13** (13, 11) · **Stahl 7, Burgenbau 8** (8, 7) · **Kunstdünger 11, Dampfmaschine 13, Eisenbahn 14** (14, 11, 13). Die Leitern im Bogen folgen den Kosten. Der alte Techtree (Spielstände von vor v82) behält die alten |
+| **Bergbau** (v119) | Statt der Bewässerung (Gebirge +1 Nahrung): **Bergbau** (englisch „Mining") – Gebirge +1 Münze, bringt damit 2 Münzen (Grundertrag 1 Wissenschaft, 1 Münze) und keine Nahrung. Feld, Zeitalter und Kosten wie zuvor: Produktion, Antike, 1 (im alten Techtree 5). Spielstände von vorher tragen den Bergbau, wo sie die Bewässerung trugen, mit der neuen Wirkung |
 | Ertragstechnologien (v88, v103) | Technologien, die einem Gelände oder jeder Bevölkerung etwas bringen, **zählen nicht zusammen – es gilt die beste**: Mit Mathematik bringt Wald 1 Wissenschaft, mit Elektrizität 2, mit Künstlicher Intelligenz 3, auch mit allen dreien (bis v87 brachte jede +1, zusammen also auch 3). Ebenso Papier → Biologie (Grasland), Fischerei → Segeln → Containerlogistik (Meer: zuletzt 2 Nahrung und 2 Münzen), Landwirtschaft → Grüne Revolution (Grasland: 2 Nahrung, 1 Münze), Schrift → Universitätswesen und Fließband → Robotik (Bevölkerung: je 3). Ketten verschiedener Felder betreffen verschiedene Erträge (auf Grasland Papier die Wissenschaft, Landwirtschaft die Nahrung); dazu kommt der Große Leuchtturm; Russlands Taiga ist seit v95 eine Untergrenze (siehe Taiga). **Die Techtexte nennen seit v103, was das Feld damit insgesamt bringt**, samt Grundertrag: „Wald bringt 2 Wissenschaft", „Grasland bringt 2 Nahrung", „Bevölkerung bringt je 2 Wissenschaft" (v88–v102 „Wald: +2 Wissenschaft" – das las sich, als stapelten sie). Der Regelbogen sagt die Regel unter der Geländetabelle. Ausnahme seit v111: bei der experimentellen Zivilisation **Deutschland** addieren sich die Glieder (Mathematik und Elektrizität: Wald 3 Wissenschaft) – seit v114 auch gleichartige Militär- und Spezialtechnologien (siehe Experimentelle Zivilisationen) |
 | Maschinengewehr (v107) | **+3** Verteidigung je Bevölkerung (bis v106 +2): eine Stadt verteidigt mit dem Vierfachen ihrer Bevölkerung, die Hauptstadt seit v115 mit dem Doppelten davon (wie alles dort). Zahl in `MG_DEFENSE` (`js/data.js`) |
-| Hauptstadt (v115) | Verteidigt **doppelt – aus allem**, was eine Stadt verteidigt: Bevölkerung, Stadtmauern, Burgenbau, Armeen daneben (`CAPITAL_DEFENSE_FACTOR`, `defenseValue`; v108–v113 zählte nur die Bevölkerung doppelt). Sie fällt wie jede Stadt nach **zwei gewonnenen Belagerungen in Folge**: Die drei Treffer mit Pausen von v114 sind vollständig zurückgenommen, auch im Ersten Spiel und bei der KI. Der Regelbogen sagt „Verteidigung = Bevölkerung + benachbarte Armeen, in der Hauptstadt doppelt" |
+| Hauptstadt (v115) | Verteidigt **doppelt – aus allem**, was eine Stadt verteidigt: Bevölkerung, Stadtmauern, Burgenbau, Armeen daneben (`CAPITAL_DEFENSE_FACTOR`, `defenseValue`; v108–v113 zählte nur die Bevölkerung doppelt). Sie fällt wie jede Stadt nach **zwei gewonnenen Belagerungen in Folge**: Die drei Treffer mit Pausen von v114 sind vollständig zurückgenommen, auch bei der KI. Der Regelbogen sagt „Verteidigung = Bevölkerung + benachbarte Armeen, in der Hauptstadt doppelt" |
 | Stadtnamen (v115) | Jede Stadt hat einen Namen: je Reich die **ersten zehn aus Civilization IV** (civilization.fandom.com, Category:Cities (Civ4); Griechen, Engländer und Azteken aus den Spieldaten von Civ4, deren Seiten nicht zu laden waren), auf Deutsch in deutscher Form (München, Köln, Rom, Athen, Peking), auf Englisch wie in der Liste. Danach von vorn als **„Neu-…"** („New …"). Ein Name, den gerade eine Stadt trägt, wird übersprungen (zwei Theben gibt es nicht); erobert behält eine Stadt ihren Namen. Die Karte zeigt sie über der Stadt, abschaltbar im Spielmenü (☰ → **Stadtnamen** An/Aus, ab Werk an); das Stadtblatt hat den Namen als Titel, das Protokoll nennt ihn (Gründen, Wachsen, Kampf, Eroberung, Wunder, Ereignisse). Listen: `data/civs.json` (`staedte`) und `DATA_EN.staedte` |
 | Belagerung (v115) | Eine belagerte Stadt – ein Reich hat dort den ersten Kampf gewonnen, sein nächster nimmt sie – trägt rechts oben an der Scheibe eine **Plakette in der Farbe des Angreifers** mit gekreuzten Schwertern, ohne Schrift; ebenso nach dem ersten Treffer von Barbaren |
 | **Analysebrett** (v115) | Am Spielende unter „Nochmal spielen": die **ganze Partie Schritt für Schritt** – links (gestapelt: unter der Karte) die Liste, Zug für Zug unter einem Kopf mit Runde und Reich; Tipp auf einen Schritt zeigt den Stand danach, auf einen Kopf den Beginn des Zugs; **⏮ ◀ ▶ ⏭** (auch Pfeiltasten, Pos1, Ende). Gespielt wird wie sonst über Karte und Leiste, **für jeden Platz von Hand** (auch KI und Bots); „Zug beenden" kämpft und wechselt sofort. Was von der Partie abweicht, wird eine **Variante** (eingerückt, löschbar mit dem Papierkorb); die **Würfel sind fest** – eine andere Reihenfolge der Forschung macht dieselben Technologien verfügbar. ✕ führt zurück zum Spielende. Varianten bleiben mit dem Spielstand gespeichert. Aufgezeichnet wird jede Partie ab v115 (`js/analyse.js`) |
@@ -92,10 +92,10 @@ hochladen, vorher `node tools_version.js`.
 | Freie Forschung (v99) | Anweisung des Autors: Griechenlands **Freie Forschung** gilt wieder **einmal je Runde**, jetzt für **jede erforschbare Technologie** – jedes Zeitalter **und die Singularität**, also den Forschungssieg, sobald man je Feld eine Technologie der Moderne hat; in jeder Spielart, auch im Marathon (bis v96 einmal je Runde bis zur Industrialisierung, im Marathon bis ins Mittelalter; v97–v98 zweimal je Partie ohne die Singularität). Das Blatt **Fähigkeiten** bietet genau an, was der Technologiebogen erforschbar nennt; genutzt steht dort „Diese Runde schon genutzt.“ Die KI erwägt sie jede Runde (bis v98 hob sie sie für die Moderne auf); ihr Draftwert im Marathon ist geschätzt (12) |
 | Freie Forschung (v101) | Anweisung des Autors: Griechenlands **Freie Forschung** gilt **höchstens zweimal je Partie und höchstens einmal je Runde** – weiter für jede erforschbare Technologie samt Singularität, in jeder Spielart (v99–v100 einmal je Runde ohne Grenze je Partie). Das Blatt **Fähigkeiten** nennt den Rest („Noch 2 von 2 kostenlosen Forschungen in dieser Partie.“, nach einer Nutzung dazu „Diese Runde schon genutzt.“, nach beiden „Die kostenlosen Forschungen dieser Partie sind verbraucht.“). Die KI nutzt sie, sobald es geht – Aufheben (für die Moderne oder die Singularität) war gemessen schwächer; Griechenland mit Freier Forschung gewinnt zu viert unter vier KI jetzt 20,5 % statt 30,3 % (gleiche Chance 25 %; `ANNAHMEN.md`, Abschnitt v101). Spielstände von v99/v100, in denen sie schon genutzt wurde, zählen eine als verbraucht. Zahl in `FREE_TECH_USES` (`js/data.js`) |
 | Kolonisten (v100) | Anweisung des Autors: Englands **Kolonisten** halbieren die **Gründungskosten, aufgerundet** – Stadtkosten plus Weg, mit Kartografie nur die Stadtkosten. Bis v99 fielen die Stadtkosten weg, und wer dazu Kartografie hatte, zahlte nach einer Sonderregel die günstigere der beiden Kosten; die Sonderregel ist weg, beides zusammen ergibt sich jetzt von selbst. Das **doppelte Bevölkerungswachstum bleibt**. Beispiele, 4 Felder Weg: erste neue Stadt (1 + 4) / 2 → **3** (bis v99: 4), mit Kartografie 1 / 2 → **1**; vierte neue Stadt (10 + 4) / 2 = **7** (bis v99: 4), mit Kartografie 10 / 2 = **5** (bis v99: 4). Im Marathon gibt es seit v100 außerdem keine Grenze von fünf Gründungen je Zug mehr. Rechnung in `foundCostOf` (`js/engine.js`), für Regel und KI gleich; der Draftwert im Marathon ist geschätzt (7, gemessen waren 14,5 für die alte Fassung). Gemessen (KI gegen KI zu viert, je 400 Partien, gepaart gegen v99): auf den Sechsecken gewinnen Kolonisten 37 % statt 50 %, auf den Dreiecken 33 % statt 30 % (gleiche Chance 25 %) |
-| Taiga (v95) | Russlands Grundfähigkeit: **jedes Feld bringt mindestens 1 Nahrung** (bis v94: +1 Nahrung im Wald). Eine Untergrenze nach Technologien und Großem Leuchtturm, kein Zuschlag: Wald, Gebirge und Meer bringen ohne eigene Nahrung 1; wo schon Nahrung ist (Kunstdünger, Bewässerung, Fischerei, Landwirtschaft …), ändert sich nichts. Vulkan und vom Ereignis lahmgelegtes Gelände bringen weiter nichts, Bürokratie verdoppelt danach |
+| Taiga (v95) | Russlands Grundfähigkeit: **jedes Feld bringt mindestens 1 Nahrung** (bis v94: +1 Nahrung im Wald). Eine Untergrenze nach Technologien und Großem Leuchtturm, kein Zuschlag: Wald, Gebirge und Meer bringen ohne eigene Nahrung 1; wo schon Nahrung ist (Kunstdünger, Fischerei, Landwirtschaft …), ändert sich nichts. Gebirge hat seit v119 keine Nahrungstechnologie mehr (Bergbau statt Bewässerung) – dort bringt Taiga immer die 1 Nahrung. Vulkan und vom Ereignis lahmgelegtes Gelände bringen weiter nichts, Bürokratie verdoppelt danach |
 | Städte auf der Karte | Scheibe mit der **Bevölkerung als Zahl** in der Farbe des Reichs (seit v84; vorher Reichssymbol und Striche); die Hauptstadt hat einen dunklen, dicken Ring. Seit v109 ist das Beige der Scheibe mit einem Hauch der Reichsfarbe getönt (knapp ein Fünftel, `cityFill` in `js/ui/map.js`). Armeen tragen weiter das Reichssymbol |
 | Auswahl auf der Karte | Seit v109 ein **weißer Ring mit dunklem Rand** um das gewählte Feld – keine Reichsfarbe ist weiß. Bis v108 dunkelrot und neben Englands Grenze kaum zu unterscheiden |
-| **Zug beenden** mit Resten (v109) | Der Vorrat verfällt zu Beginn des nächsten eigenen Zugs (das Einkommen ersetzt ihn). Reicht er noch für etwas – Forschen, Macht, Bevölkerungswachstum, Armee, Stadt, Weltwunder – oder ist eine kostenlose Aktion offen, fragt das Spiel **einmal je Zug**: „Zug beenden?" mit dem Vorrat und wofür er reicht. **Zurück** spielt weiter, danach beendet die Leiste ohne Frage. Armeen mit Bewegung zählen nicht (Stehenbleiben ist oft der Zug), Straßen, Kopien und Felder auch nicht; im Ersten Spiel fragt nur das Erste Spiel selbst |
+| **Zug beenden** mit Resten (v109) | Der Vorrat verfällt zu Beginn des nächsten eigenen Zugs (das Einkommen ersetzt ihn). Reicht er noch für etwas – Forschen, Macht, Bevölkerungswachstum, Armee, Stadt, Weltwunder – oder ist eine kostenlose Aktion offen, fragt das Spiel **einmal je Zug**: „Zug beenden?" mit dem Vorrat und wofür er reicht. **Zurück** spielt weiter, danach beendet die Leiste ohne Frage. Armeen mit Bewegung zählen nicht (Stehenbleiben ist oft der Zug), Straßen, Kopien und Felder auch nicht |
 | **Protokoll** (im Spielmenü ☰) | jede Aktion; die Würfe dahinter hängen eingeklappt an der Zeile und lassen sich antippen |
 | Züge von Bots und KI (v94, v95, v96) | Laufen nach **Zug beenden** von selbst ab, bis wieder ein Mensch dran ist – jeder Zug als Folge von **Szenen auf der Karte**, seit v95 **eine je Aktion**, so wie ein Mensch sie ausführt: jede gegründete Stadt, jede Technologie, jede gebaute oder gezogene Armee, jedes Straßenfeld für sich, in der Reihenfolge des Zugs (v94 fasste Gleiches zusammen). Neue Städte und Armeen bekommen einen Ring, gezogene Armeen **gleiten** vom alten aufs neue Feld (eine gestrichelte Spur in der Farbe des Reichs bleibt stehen), gewachsene Städte zeigen **+1**, geopferte **−1**, neue Straßen, gekaufte Felder und Wunder sind golden umrandet. Über der Leiste steht ein Satz – „England (KI) gründet eine Stadt", „Russland (Bot) erforscht Schrift" – und die wievielte Szene es ist. Seit v96 **läuft der Vorrat in der Kopfzeile mit**: Wissenschaft, Nahrung, Münzen und Macht zeigen den Stand nach der Aktion der Szene (bis v95 den ganzen Zug über, was das Reich zu Zugbeginn hatte – sein Einkommen), und unter dem Kästchen erscheint, was die Aktion gekostet oder gebracht hat – „−10" rot, „+7" grün; die Bevölkerung darunter läuft ebenso mit. Bots zahlen nichts, bei ihnen bewegt sich nur die Macht (ihre Bevölkerung). Takt: **Langsam** (ab Werk) 1,35 s je Szene, mit gezogener Armee 1,9 s; **Schnell** wie v94 (0,9 bzw. 1,26 s; bei Zügen mit mehr als 7 Szenen kürzer, bis auf 60 %). Danach kommt sein Kampf wie bisher. Solange das läuft, ist die Leiste gesperrt; **ein Tipp auf die Karte** (auch auf den Rand neben den Feldern) **überspringt** den Rest dieses Zugs. Alles steht im **Protokoll**. Mit Animationen **Keine** wie bis v93 nach jedem ihrer Züge ein Blatt mit dem, was sie getan haben, und **Weiter** (seit v87 oben neben dem Titel und unten). Seit v116 zeigt jede ihrer Forschungen ihr **Popup** in der Mitte (siehe „Forschung sichtbar“), die Szene wartet darauf |
 | Kampf am Zugende (v90, Reihenfolge v91) | Nach **Zug beenden** – und im Zug eines Bots oder der KI nach seinen Szenen (mit Animationen „Keine" vor dem Blatt) – läuft **jeder Kampf einzeln eine Sekunde lang** ab, in der Reihenfolge der Regel: **erst die Städte, dann die Flankierungen** – eine Armee verteidigt ihre Stadt mit, auch wenn sie danach weggeflankt wird (v90 hatte die Reihenfolge umgedreht, seit v91 wieder wie zuvor; `ANNAHMEN.md`, Abschnitt 1). Das Kampffeld ist golden umrandet, die Felder des Angreifers in seiner Farbe; daneben stehen **⚔️ Angriff** (Farbe des Angreifers) und **🛡️ Verteidigung** (Farbe des Verteidigers), dazwischen **>** (der Angriff gewinnt) oder **≤** (die Verteidigung hält, auch bei Gleichstand), darüber etwa „Stadt 1/2 · hält" oder „Flanke 2/2 · Armee zerstört". Die Karte zeigt jeweils den Stand vor diesem Kampf. Die Werte stehen gut zwei Felder über oder unter dem Kampffeld und zeigen mit einem Strich darauf – auf der Seite, wo sie keine Figur des Angreifers verdecken; auf dem Telefon größer. Solange das läuft, ist die Leiste gesperrt; **ein Tipp auf die Karte überspringt** den Rest (bei mehreren Kämpfen steht der Hinweis über der Leiste), das Menü ☰ ebenso. Wer mitten im Nachspiel neu lädt, steht wieder vor „Zug beenden". Gerechnet ist alles schon vorher – das Nachspiel zeigt es nur. Die **Macht** beider Seiten steht seit v94 für die ganze Kampfphase fest: Was eine Eroberung an Macht bringt oder kostet (Kriegerkultur mit Burgenbau, Zeus, bei Bots die Bevölkerung), gilt erst danach |
@@ -350,111 +350,65 @@ Platz, jede Zivilisation einmal.
   deshalb die Werte ohne (kein griechischer Rabatt, keine Gratisarmee).
 * „Nochmal spielen" führt wieder in den Draft, mit neuer Karte.
 
-## Erstes Spiel (v92, umgebaut in v93)
+## Erstes Spiel (v117, v118)
 
-Der **rote Knopf ganz oben** im Menü („Neues Spiel" sieht seitdem aus wie die Knöpfe darunter).
-Eine ganze Partie bis zum Sieg, 1 gegen 1 auf einer kleinen Karte (10 × 13): **Griechenland**
-(du) gegen **England**. Statt Erklärtexten nennt jeder Schritt ein **Ziel** – „Gründe eine Stadt
-dort, wo sie dir am meisten 🌾 Nahrung bringt" –, den Weg findet man selbst. Wer festhängt, tippt
-**💡 Tipp anzeigen**: Dann steht der Weg unter dem Ziel, und Feld und Knopf leuchten golden. Wo es
-etwas zu rechnen gibt, steht der Stand gleich dabei (etwa „Verteidigung 2 · Englands Angriff 3 ✗").
-Ist das Ziel erreicht, geht es von selbst weiter, und oben steht ein Satz, warum es wichtig war.
+Der **rote Knopf ganz oben** im Menü (solange kein Spiel gespeichert ist) öffnet eine Seite mit vier
+Stufen, frei wählbar, ohne Unterzeilen; eine gewonnene Stufe trägt einen Haken (auf dem Gerät gemerkt,
+`hochciv.lehr`). Jede Stufe ist eine Partie **1 gegen 1 gegen die KI** auf der Plättchenkarte – von der
+Seite aus gegen die leichte –, **du ziehst immer zuerst**, ohne Ereignisse und Weltwunder. Gespeichert
+und fortgesetzt wie jede Partie. In v117 kam das als „Alternatives Tutorial“ neben das bisherige Erste
+Spiel; seit v118 (Anweisung des Autors) steht es allein dahinter.
 
-* **Zuerst eine Seite (v93):** Du führst eine einzige Stadt in der Steinzeit, dein Ziel ist eine
-  Zivilisation, die die Zeiten überdauert – und weil es viele Wege zu einem blühenden Reich gibt,
-  gibt es mehrere Wege zum Sieg. Gleich darunter die Wahl: **Militärsieg** (Englands Hauptstadt
-  in drei Zügen schlagen, auch mit Pausen – bis v113 zwei hintereinander), **Wirtschaftssieg** (mehr als die Schwelle des Duells an der
-  Weltbevölkerung, am Rundenende) oder **Forschungssieg** (die Singularität). Wer die Seite
-  schließt, ist wieder im Menü. Gewonnene Wege hakt sie ab (das Gerät merkt sie sich).
-* **Runde 1–4 lehren allen dasselbe (17 Schritte), aber vom Weg geführt:** Hauptstadt und
-  Umland · die eigene Fähigkeit · alles erforschen, was nichts kostet · **der Würfel im
-  Technologiebogen** (v93): eine Technologie finden, die es in dieser Partie nicht gibt – blasse
-  Kacheln lassen sich antippen und sagen, warum sie blass sind (durchgefallen, mit der Augenzahl
-  aus dem Protokoll, oder noch nicht ausgewürfelt); danach die Regel: je Technologie ein Würfel,
-  4–6 = es gibt sie, also 50 % · die Stadt mit der meisten Nahrung, später die mit der meisten
-  Wissenschaft – beide Rätsel haben genau eine Lösung · wachsen (Münzen springen ein) · Zug beenden
-  und Englands Zug ansehen (seit v94 auf der Karte) · alle Städte wachsen · Rad und Handelsroute · **belagert werden** und die
-  Stadt mit Armee und Macht halten · **flankieren** mit Taktik. In Runde 3 und 4 geht es je um die
-  Technologie, die den Weg voranbringt – Militär: Belagerungsmaschinen, dann Eisenverarbeitung;
-  Wirtschaft: Keramik, dann Demokratie (öffnet die Theologie); Forschung: Schrift, dann Papier
-  (öffnet die Industrialisierung) –, danach wird ausgegeben, was noch geht. Auch Lage und Tipps
-  sprechen vom Weg („auf Straßen ziehen Armeen doppelt so weit – gut für deinen Angriff").
-* **Ab Runde 5 die Schritte des Wegs:** belagern und erobern · Theologie und die Mehrheit ·
-  Wissenschaftliche Methode, in jedem Feld die Moderne, die Singularität. Mit der Musterlösung
-  fällt der Sieg auf dem Militärweg in Runde 6 (v114 in Runde 7, als die Hauptstadt drei Treffer
-  brauchte), auf dem Wirtschafts- und dem Forschungsweg in Runde 7 (bis v101 bzw. v96 in Runde 6). Der
-  Wirtschaftsweg wächst seit v115 auch kostenlos – mit der Dampfmaschine, die er unterwegs erforscht. Danach: **Anderen Weg ausprobieren** (die Seite wieder, eine
-  neue Partie).
-* **Technologien ab dem Mittelalter (v93):** fest für diese Partie und wie gewürfelt – in jedem
-  Feld und Zeitalter fehlt etwa die Hälfte (24 von 46), nie alle; was Ziele und Tipps nennen, ist
-  dabei. Die Würfel im Protokoll passen dazu (4–6 verfügbar, 1–3 nicht).
-* **Auf Schienen, ohne gesperrte Knöpfe:** Abgelehnt wird mit einem Satz, warum – eine Stadt am
-  schlechteren Platz, Forschen, während die Stadt belagert ist, eine Armee, die nicht mehr
-  zurückkäme, Macht, bevor die Armee steht, in Runde 3 und 4 andere Forschung vor der des Wegs,
-  ein Sieg auf einem anderen Weg als dem gewählten (zu viel Bevölkerung, die Singularität,
-  Englands andere Stadt). Wo ein Ziel mehrere Lösungen hat, zählt jede, die die Regel erfüllt.
-  Gespielt wird nach den echten Regeln.
-* **England** zieht nach einem festen Drehbuch, nach den Regeln für Menschen (es bezahlt alles):
-  zweite Stadt, in Runde 2 Belagerungsmaschinen und eine Armee neben deiner neuen Stadt, in Runde 3
-  der zweite Angriff, ab Runde 4 Verteidigung der Hauptstadt mit Armee und Macht, ab Runde 5
-  wachsen seine Städte wieder.
-* Gespeichert wird wie bei jeder Partie: **Spiel fortsetzen** macht mit Führung weiter (ein
-  Spielstand von v92 vor der Wahl fragt im Panel zuerst nach dem Weg). **Beenden** im Panel lässt
-  die Partie ohne Führung weiterlaufen, England spielt dann als KI.
+**Spielende:** **Nochmal spielen** beginnt dieselbe Stufe neu, wie sonst nach einem Sieg gegen die
+nächstschwerere KI; **Weiter: 2. Wachstum und Wirtschaftssieg** (usw.) beginnt die nächste Stufe gegen
+dieselbe KI wie eben. Nach einem Sieg steht „Weiter“ rot oben und „Nochmal spielen“ ungefärbt darunter,
+nach einer Niederlage umgekehrt. Nach Stufe 4 gibt es kein „Weiter“.
 
-Die Schritte stehen in `js/firstgame.js` (`FG_STEPS`), jeder mit Ziel, Tipp, Schienen und einer
-Musterlösung, mit der `test.js` alle drei Wege bis zum Sieg spielt.
+| Stufe | Was es gibt |
+|---|---|
+| 1. Forschung und Expansion | Forschung und Produktion ohne Philosophie, Alchemie, Wissenschaftliche Methode, Computertechnik, Gentechnik, Rad, Keramik, Gilden, Dampfmaschine, Eisenbahn und Verbundwerkstoffe – 20 Technologien. Keine Armeen, keine Macht, kein Wachstum, keine Fähigkeiten, kein Wirtschafts- und kein Militärsieg: gewonnen wird mit der Singularität, hier für **60** statt 120 (mit 120 war sie nie zu bezahlen – ANNAHMEN.md) |
+| 2. Wachstum und Wirtschaftssieg | dazu die elf Technologien, Wachstum und der Wirtschaftssieg – 31 Technologien |
+| 3. Militär | dazu das Militärfeld, Armeen, Macht und der Militärsieg – 46 Technologien |
+| 4. Spezial | die normale Partie mit allen vier Feldern: du spielst **England mit Seemacht**, die KI ein anderes Grundreich mit einer ausgelosten seiner drei Fähigkeiten; du legst dein Startplättchen selbst |
 
-## Vereinfachtes Spiel (v113)
+* **Karte (Stufe 1 bis 3):** zwei verschiedene der vier Grundreiche, ausgelost, ohne Fähigkeit; jedes
+  Mal eine neue Plättchenkarte. Lage und Hauptstadt sind vorab gewählt: deine Hauptstadt bringt im
+  ersten Zug mindestens **4 Nahrung** (Münzen 2:1 eingerechnet), alles Land hängt zusammen, und die
+  zweite Stadt lässt sich gleich im ersten Zug bezahlen. Die KI legt ihr Plättchen selbst.
+* **Popups:** jedes einmal je Partie, mit **OK** zu schließen; stehen mehrere an, nacheinander. Nur im
+  eigenen Zug, nicht nach dem Spielende.
+  * Stufe 1: zu Beginn (wer du bist, gründe eine zweite Stadt); beim ersten **Stadt gründen** (Erträge,
+    Preis einer Stadt); beim ersten Technologiebogen (Felder, Zeitalter, Würfel 50 zu 50, Leiter,
+    Ertragstechnologien); sobald ein Preis zum ersten Mal Münzen enthält (2 zu 1); im ersten Zug, sobald
+    nichts mehr bezahlbar ist (Zug beenden); nach dem ersten Zug (weiter, die Singularität bringt den Sieg).
+  * Stufe 2: zu Beginn (Wachstum, Wirtschaftssieg samt Schwelle, neue Technologien); beim ersten Blatt
+    mit Wachstum – eigene Stadt oder **Fähigkeiten** – (Kosten je Bevölkerung, Nahrungsgrenze).
+  * Stufe 3: zu Beginn mit zwei Bildern (Kampf gegen Städte und gegen Armeen), Militärsieg, das dritte
+    Feld; nach der ersten Armee (Präsenz, Macht, wie man sie kauft); der erste Kauf von Macht ohne Armee
+    wird abgelehnt (mit Burgenbau nicht); zu Beginn des Zugs nach dem ersten Angriff auf eine eigene Stadt
+    (Lage, Gegenwehr) und nach der ersten Flanke gegen eine eigene Armee.
+  * Stufe 4: vor dem Legen (Fähigkeiten, Seemacht, Drehen und Hauptstadt setzen, „Welt“), danach das
+    vierte Feld.
+  * Stufe 2 bis 4: jede neue Technologie der Stufe beim ersten Erforschen (Stufe 2 die elf, Stufe 3 das
+    Militärfeld, Stufe 4 das Spezialfeld) – das Popup „Forschung sichtbar“ bleibt dann stehen: Name, die
+    Animation, die Erklärung mit den Zahlen der Regeln, **OK**. Rad und Eisenbahn zeigen statt der
+    Animation ein Beispiel (Hauptstadt, Weg, Stadt, Preis je Feld, Handelszuschlag).
+* **Oberfläche:** ohne Macht kein Knopf und kein Kästchen „Macht“, ohne Wachstum kein Knopf
+  „Fähigkeiten“, ohne Wirtschaftssieg kein Strich an der Bevölkerung; Stadtblatt ohne Verteidigung und
+  Angriff, solange es kein Militär gibt; Technologiebogen und Regelbogen nur mit den Feldern der Stufe;
+  am Spielende nur Spieltipps, die passen (Stufe 1: keiner).
 
-Auf der Seite **Erstes Spiel**, unter den drei Wegen und ihrem Hinweis abgesetzt: **Vereinfachtes
-Spiel** – ohne Unterzeile, nach dem ersten Sieg mit Haken wie die Wege. Keine Führung, sondern eine
-freie Partie, **1 gegen 1 gegen die KI** (von der Seite aus immer Leicht; **Nochmal spielen** am
-Spielende nach einem Sieg eine Stufe schwerer, jedes Mal auf einer neuen Karte). Zwei verschiedene der
-vier Grundreiche werden ausgelost – nur Name, Zeichen und Farbe –, der Startspieler auch; wer als
-Zweiter zieht, bekommt im ersten Zug 4 Münzen dazu. Ohne Ereignisse und Weltwunder. Gespeichert und
-fortgesetzt wie jede Partie.
+Aufbau, Karte und Tipps in `js/lehrgang.js`, Seite, Popups und Bilder in `js/ui/lehrgang.js`, die Regeln
+in `js/data.js` (`LEHR_REGELN`, `lehrRegel`, `wachstumAn`, `militaerAn`, `wirtschaftAn`,
+`faehigkeitenAn`) – jeweils über `S.lehr`, das nur dieser Modus setzt; das Spielende in `js/ui/end.js`.
 
-* **Karte:** 10 × 16, neu erzeugt, **am Mittelpunkt gespiegelt** – beide Seiten haben dasselbe Land.
-  Nur **Grasland, Meer und Gebirge**: Meer am Rand, aber nicht rundum, dazu ein paar kleine
-  **Binnenmeere** (oft auch einzelne Felder), zusammen etwa 29 % Meer; Gebirge als Kämme, etwa 14 %;
-  der Rest Grasland. Alles Land hängt zusammen. Die Hauptstädte stehen fest (keine Legephase),
-  9–12 Felder auseinander, mit genug Ertrag im ersten Zug (bevorzugt gemischt, etwa 3/3/3 oder
-  2/4/2), ohne weiten Umweg über Land.
-* **Keine Zivilisationsfähigkeiten** – auch nicht die Navigation der Wikinger.
-* **Zwei Technologiebäume:** Forschung und Produktion sind **Forschung & Produktion**, Militär und
-  Spezial **Militär & Spezial**. Je Baum und Zeitalter jede Kostenstufe höchstens einmal; gewürfelt,
-  geöffnet und für die Singularität gezählt wird je Baum (die Singularität braucht also je Baum eine
-  Technologie der Moderne). 37 Technologien, mit * die Kosten, die nur hier gelten:
+## Entfallene Einstiege
 
-  | | Forschung & Produktion | Militär & Spezial |
-  |---|---|---|
-  | Antike | Bewässerung 1, Fischerei 2, Astronomie 3*, Schrift 4, Landwirtschaft 5 | Eisenverarbeitung 1*, Stadtmauern 2*, Demokratie 3, Belagerungsmaschinen 4, Sklaverei 5 |
-  | Mittelalter | Papier 6, Segeln 7, Alchemie 8, Universitätswesen 10 | Stahl 7, Burgenbau 8, Kartografie 9, Bürokratie 10 |
-  | Industrialisierung | Chemie 11, Biologie 12, Dampfmaschine 13, Wissenschaftliche Methode 14*, Fließband 15 | Gewehre 11, Panzerschiff 12*, Nationalismus 13, Dynamit 14, Maschinengewehr 15 |
-  | Moderne | Verbundwerkstoffe 16, Grüne Revolution 17, Containerlogistik 18, Robotik 19 | Panzer 16, Luftwaffe 17, Ökologie 18, Raketentechnik 19, Atomwaffen 20 |
-
-  Nicht dabei: alles zu Wald, Fluss und Insel, **Rad und Eisenbahn** (also keine Straßen und
-  Handelsrouten), Theologie und Vereinte Nationen, die Weltwunder-Technologien, dazu nach Wahl des
-  Autors Philosophie, Keramik, Gilden, Computertechnik, Gentechnik, Navigation, Taktik,
-  Kundschafterei, Spionage, Internet, Schießpulver, Rittertum, Militärgericht, Kolonialismus und
-  Massenmedien – damit gibt es auch kein Kopieren, keine Kontrollzonen, keine beanspruchten Felder
-  und kein Füttern; übers Meer geht es erst mit dem Panzerschiff.
-* **Sieg:** nur **Militärsieg** (die gegnerische Hauptstadt, sofort) und **Forschungssieg** (die
-  Singularität, 120, am Rundenende). Kein Wirtschaftssieg – die Kopfzeile zeigt die Bevölkerung
-  ohne Strich einer Schwelle.
-* **Oberfläche:** der Technologiebogen in zwei Spalten, die Kurzregeln nur mit dem, was es hier gibt,
-  die Welt und das Blatt **Fähigkeiten** ohne Fähigkeiten (dort bleiben „Alle Städte wachsen" und
-  die Sklaverei), am Spielende nur Spieltipps, die hier passen.
-
-Karte, Aufbau und die passenden Tipps stehen in `js/einfach.js`, die Regeln in `js/data.js`
-(`EINFACH_TECHS`, `EINFACH_KOSTEN`, `EINFACH_BAUM`, `techFeld`, `felderVon`) und an wenigen Stellen in
-`js/engine.js` und `js/ki.js` – jeweils über `S.einfach`, das nur dieser Modus setzt.
-
-## Tutorial
-
-Das klassische Tutorial (Russland gegen drei Bots, bis v101) ist seit v102 entfallen
-(Anweisung des Autors): **Erstes Spiel** ist der eine Einstieg.
+Das klassische Tutorial (Russland gegen drei Bots, bis v101) ist seit v102 entfallen, das Erste Spiel
+mit drei Wegen (Griechenland gegen England mit Zielen und Tipps, v92–v117) und das vereinfachte Spiel
+(Grasland, Meer und Gebirge, zwei Technologiebäume, v113–v117) seit v118 – jeweils Anweisung des Autors.
+Ein laufender Spielstand der beiden letzten lässt sich nicht fortsetzen und nicht laden (Rückfrage beim
+Autor); ihre Haken sind fort.
 
 ## Prüfprogramme (nur für die Entwicklung)
 
@@ -492,15 +446,15 @@ js/expansion.js       Erweiterungen: Ereignisse, Weltwunder, Barbaren
 js/bots.js            Bot-Züge nach den Bot-Regeln
 js/ki.js              KI-Züge nach den Regeln für Menschen
 js/marathon.js        Marathon: Kartengenerator, Hauptstädte, Draft, Draftwahl der KI; Fähigkeitswahl der Plättchenkarte (v107)
-js/einfach.js         Vereinfachtes Spiel (v113): gespiegelte Zufallskarte, Aufbau der Partie, passende Spieltipps
+js/lehrgang.js        Erstes Spiel (v117): Aufbau je Stufe, Karte mit vorab gewählter Hauptstadt, passende Spieltipps
 js/analyse.js         Analysebrett (v115): Partie aufzeichnen, feste Würfel, nachspielen, Schritte und Varianten
 js/anim.js            Züge von KI und Bots aufnehmen und in Szenen teilen
-js/firstgame.js       Erstes Spiel: Seite vor der Partie, Karte, Würfel, Englands Drehbuch, Ziele, Tipps, Schienen, Panel
 js/ui/base.js         Oberfläche (seit v102 je Bildschirm eine Datei): Fenster, Blätter, Leiste, Drehung, Speichern
 js/ui/map.js          die Karte: Gelände, Städte, Armeen, Ringe, Flüsse, Antippen
 js/ui/game.js         Spielbildschirm: Kopfzeile, Leiste, Gründen, Feld- und Stadtblatt, Erträge
 js/ui/sheets.js       Technologien, Macht, Fähigkeiten, Protokoll
 js/ui/forschung.js    Forschung sichtbar (v116): das Popup beim Forschen, eine Animation je Technologie
+js/ui/lehrgang.js     Erstes Spiel (v117): die Seite mit den vier Stufen, die Popups der Stufen, ihre Bilder
 js/ui/turns.js        Zugende, KI und Bots, Kämpfe und Züge nachspielen
 js/ui/end.js          Spielende, Nochmal spielen
 js/ui/world.js        Welt, Ereignis, Wunder, Nahrung, Zugbeginn

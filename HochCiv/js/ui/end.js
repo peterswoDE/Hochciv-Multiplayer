@@ -17,7 +17,7 @@
 const humanSeats = S => S.players
   .map((p, i) => i).filter(i => S.players[i].kind === 'human');
 // Der einzige Mensch – oder −1, wenn es mehrere sind oder kein Rezept vorliegt
-// (Tutorial und von Hand geladene Spielstände älterer Fassungen haben keines).
+// (von Hand geladene Spielstände älterer Fassungen haben keines).
 function soloHuman(S) {
   const h = humanSeats(S);
   return (S && S.recipe && h.length === 1) ? h[0] : -1;
@@ -66,10 +66,11 @@ function recipeNow(rec) {
 // Plättchenkarten und eigene Karten: dort darf ein Reich doppelt sitzen
 const recipeFrei = rec => isTilePick(rec.mapPick) || (typeof rec.mapPick === 'string' && rec.mapPick.startsWith(MY_MAP_PICK));
 function rematch(harder) {
-  // Vereinfachtes Spiel (v113): eine neue Partie desselben Modus, nach einem Sieg eine Stufe schwerer
-  if (S.einfach) {
+  /* Erstes Spiel: dieselbe Stufe noch einmal – seit v118 (Anweisung des Autors) wie sonst auch nach einem
+     Sieg gegen eine schwerere KI (v117: immer die leichte) */
+  if (S.lehr) {
     const alt = recipeKiLevel(S.recipe);
-    return startEinfach(harder ? nextKiLevel(alt) : alt);
+    return startLehr(S.lehr.stufe, harder ? nextKiLevel(alt) : alt);
   }
   const rec = recipeOhneBots(recipeNow(JSON.parse(JSON.stringify(S.recipe))));
   const frei = recipeFrei(rec);
@@ -127,8 +128,8 @@ function startFromRecipe(rec) {
     // v82 im (einzigen) Techtree, auch „Nochmal spielen" nach einer alten Partie.
   };
   // Vom alten Spiel darf nichts stehen bleiben: gesperrtes Bot-Blatt, offenes Fenster,
-  // die Schnipsel des letzten Sieges. endTutorialPanel setzt ui zurück, auch botLock.
-  endTutorialPanel();
+  // die Schnipsel des letzten Sieges. uiZuruecksetzen setzt ui zurück, auch botLock.
+  uiZuruecksetzen();
   $('sheet').classList.remove('locked');
   closeModal(); closeSheet();
   const schnipsel = $('confetti'); if (schnipsel) schnipsel.remove();
@@ -137,25 +138,10 @@ function startFromRecipe(rec) {
     ? 'marathon' : (mapForPick(rec.mapPick) || isTilePick(rec.mapPick) ? rec.mapPick : '0');
   beginFromPick(cfg, pick);
 }
-/* Vereinfachtes Spiel (v113, Anweisung des Autors): von der Seite „Erstes Spiel" (fgSeite, dort
-   immer gegen die leichte KI) und mit „Nochmal spielen" (rematch). Jedes Mal eine neue Zufallskarte
-   (einfachCfg, js/einfach.js). Nach dem ersten Sieg trägt der Knopf auf der Seite einen Haken wie
-   die drei Wege – das Gerät merkt es sich (EINFACH_KEY). */
-const EINFACH_KEY = 'hochciv.einfach';
-const einfachGewonnen = () => !!((typeof load === 'function' && load(EINFACH_KEY)) || {}).gewonnen;
-function startEinfach(stufe) {
-  endTutorialPanel();
-  $('sheet').classList.remove('locked');
-  closeModal(); closeSheet();
-  const schnipsel = $('confetti'); if (schnipsel) schnipsel.remove();
-  S = newGame(einfachCfg(Math.floor(Math.random() * 2 ** 31) || 1, stufe || 'leicht'));
-  startGameScreen();
-}
 
 // `zurueck` (v115): vom Analysebrett zurück – dasselbe Fenster, ohne Konfetti
 function gameOver(zurueck) {
   if (anAktiv()) return;                     // auf dem Analysebrett bleibt das Ende ein Stand
-  if (S.fg && typeof fgSpielende === 'function') return fgSpielende();   // Erstes Spiel (v92)
   const o = S.over, w = o.winner;
   const namen = (o.winners || [w]).map(i => civOf(S.players[i]).n).join(T(' und '));
   // Das Ergebnis ist der Titel (v102) – darunter nur, wie gewonnen wurde
@@ -178,18 +164,19 @@ function gameOver(zurueck) {
      Bot-Fenster, Forschen, ein neu geladener beendeter Spielstand), und ein bei jedem
      Aufruf anderer Tipp sähe wie ein Fehler aus. */
   if (S.tip == null) {
-    // im vereinfachten Spiel (v113) nur Tipps, die dort passen (einfachTipps)
-    const auswahl = S.einfach ? einfachTipps() : null;
-    S.tip = auswahl && auswahl.length ? auswahl[Math.floor(Math.random() * auswahl.length)] : Math.floor(Math.random() * TIPS.length);
+    // im Ersten Spiel (v117) nur Tipps, die zur Stufe passen (lehrTipps) – passt keiner, steht keiner da (S.tip −1)
+    const auswahl = S.lehr ? lehrTipps(S) : null;
+    S.tip = auswahl && auswahl.length ? auswahl[Math.floor(Math.random() * auswahl.length)]
+      : S.lehr ? -1 : Math.floor(Math.random() * TIPS.length);
     saveGame();
   }
-  const tipp = `<p class="tip"><b>${T('Tipp')}</b>${esc(TIPS[S.tip % TIPS.length])}</p>`;
+  const tipp = S.tip >= 0 ? `<p class="tip"><b>${T('Tipp')}</b>${esc(TIPS[S.tip % TIPS.length])}</p>` : '';
   /* Allein gegen Bots: „Nochmal spielen" vor und über dem Weg ins Menü – der häufigere
      Wunsch nach einer Partie ist die nächste Partie. */
   const mensch = soloHuman(S);
   const gewonnen = mensch >= 0 && (o.winners || [w]).includes(mensch);
-  if (S.einfach && gewonnen) store(EINFACH_KEY, { gewonnen: true });   // der Haken auf der Seite (v113)
-  let nochmal = '';
+  if (S.lehr && gewonnen) lehrGewonnenMerken(S.lehr.stufe);            // der Haken auf der Seite (v117)
+  let nochmal = '', weiter = 0;
   if (mensch >= 0) {
     // Mit KI am Tisch zählt ihre Stufe, sonst der Schwierigkeitsgrad der Bots
     const rec = recipeOhneBots(S.recipe);
@@ -197,14 +184,24 @@ function gameOver(zurueck) {
     const alt = ki ? recipeKiLevel(rec) : recipeDiff(rec);
     const neu = gewonnen ? (ki ? nextKiLevel(alt) : nextDiff(alt)) : alt;
     const name = ki ? kiLevelName : diffName;
+    /* Erstes Spiel (v118, Anweisung des Autors): dazu „Weiter" zur nächsten Stufe, gegen dieselbe KI
+       (Rückfrage beim Autor) – nach einem Sieg hervorgehoben und oben, nach einer Niederlage
+       „Nochmal spielen". Nach der letzten Stufe bleibt es bei „Nochmal spielen". */
+    weiter = S.lehr && LEHR_STUFEN.includes(S.lehr.stufe + 1) ? S.lehr.stufe + 1 : 0;
+    const vorn = !(weiter && gewonnen);           // „Nochmal spielen" hervorgehoben und oben
     // Die Stufe der nächsten Partie steht im Knopf (v102): nach einem Sieg eine schwerer
-    nochmal = `<button class="btn primary wide" id="go-again">${T('Nochmal spielen · %s', name(neu))}</button>`;
+    nochmal = `<button class="btn${vorn ? ' primary' : ''} wide" id="go-again">${T('Nochmal spielen · %s', name(neu))}</button>`;
+    if (weiter) {
+      const knopf = `<button class="btn${vorn ? '' : ' primary'} wide" id="go-next">${T('Weiter: %s. %s', weiter, esc(lehrName(weiter)))}</button>`;
+      nochmal = vorn ? nochmal + knopf : knopf + nochmal;
+    }
   }
   // Analysebrett (v115): unter „Nochmal spielen", wenn die Partie aufgezeichnet ist
   const analyse = histKann(S) ? `<button class="btn wide" id="go-analyse">${T('Analysebrett')}</button>` : '';
   modal(titel, `<p class="sub">${o.how}</p>${tafel}${tipp}${nochmal}${analyse}
     <button class="btn wide" id="go-menu">${T('Zurück zum Menü')}</button>`);
   if ($('go-again')) $('go-again').onclick = () => rematch(gewonnen);
+  if ($('go-next')) $('go-next').onclick = () => startLehr(weiter, recipeKiLevel(S.recipe));
   if ($('go-analyse')) $('go-analyse').onclick = anStarten;
   $('go-menu').onclick = () => { store('hochciv.save', null); location.reload(); };
   if (zurueck !== true) confetti(civOf(S.players[w]).color);
